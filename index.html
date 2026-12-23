@@ -3,8 +3,10 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="theme-color" content="#0f2a52" />
 <title>Vendor Cost Comparison</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
 <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.7/babel.min.js"></script>
@@ -12,7 +14,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx-populate/1.21.0/xlsx-populate.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
   :root{
     --ink:#111c2c; --ink2:#1b2a3d; --muted:#5b6b81; --line:#d8dee6; --bg:#eef1f5;
@@ -29,31 +32,33 @@
     --nr-bg:#fde2e1; --nr-text:#a33; --nr-border:#f0a8a5;
   }
   *{box-sizing:border-box}
+  html,body{max-width:100%;overflow-x:hidden}
   body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);}
   h1,h2,h3{font-family:Georgia,'Fraunces',serif;margin:0}
   input,select{font-family:inherit}
-  .container{max-width:1300px;margin:0 auto;padding:0 20px}
+  .container{max-width:100%;width:100%;margin:0 auto;padding:0 16px}
   .topbar{position:sticky;top:0;z-index:10;background:rgba(238,241,245,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
-  .topbar-inner{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:14px 0}
-  .btn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 14px;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;transition:.15s}
+  .topbar-inner{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px 0}
+  .btn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:7px 12px;border-radius:6px;font-size:12.5px;font-weight:600;cursor:pointer;transition:.15s}
   .btn:hover{background:#f4f6f9}
   .btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
   .btn.primary:hover{background:var(--ink2)}
   .btn.danger{color:#b3261e;border-color:#f3c2bf}
   .btn.danger:hover{background:#fdecea}
   .btn:disabled{opacity:.4;cursor:not-allowed}
-  .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:20px;box-shadow:0 1px 2px rgba(20,30,50,.04)}
-  .grid{display:grid;gap:16px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 18px;box-shadow:0 1px 2px rgba(20,30,50,.04)}
+  .grid{display:grid;gap:14px}
   .grid-3{grid-template-columns:repeat(3,1fr)}
   .grid-2{grid-template-columns:repeat(2,1fr)}
+  .project-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
   @media(max-width:820px){.grid-3,.grid-2{grid-template-columns:1fr}}
-  label.field{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
-  label.field input,label.field select{font-size:14px;color:var(--ink);border:1px solid #c7cfda;border-radius:6px;padding:8px 10px;outline:none;font-weight:400}
+  label.field{display:flex;flex-direction:column;gap:5px;font-size:11.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+  label.field input,label.field select{font-size:13.5px;color:var(--ink);border:1px solid #c7cfda;border-radius:6px;padding:7px 9px;outline:none;font-weight:400;width:100%}
   label.field input:focus,label.field select:focus{border-color:var(--ink);box-shadow:0 0 0 3px rgba(17,28,44,.08)}
-  table{border-collapse:collapse;width:100%;font-size:13px}
-  th,td{border:1px solid var(--line);padding:6px 8px}
-  th{background:#f6f7f9;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}
-  td input{width:100%;border:1px solid #c7cfda;border-radius:5px;padding:5px 7px;font-size:13px;outline:none}
+  table{border-collapse:collapse;width:100%;table-layout:auto;font-size:12px}
+  th,td{border:1px solid var(--line);padding:5px 6px;vertical-align:middle}
+  th{background:#f6f7f9;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.02em;color:var(--muted);line-height:1.25}
+  td input{width:100%;border:1px solid #c7cfda;border-radius:5px;padding:4px 6px;font-size:12px;outline:none;min-width:0}
   td input:focus{border-color:var(--ink)}
   .num{font-variant-numeric:tabular-nums;font-family:'IBM Plex Mono',monospace}
   .rank-badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.03em}
@@ -68,7 +73,7 @@
   .rank-L9{background:var(--l9-bg);color:var(--l9-text);border:1px solid var(--l9-border)}
   .rank-L10{background:var(--l10-bg);color:var(--l10-text);border:1px solid var(--l10-border)}
   .rank-NR{background:var(--nr-bg);color:var(--nr-text);border:1px solid var(--nr-border)}
-  .vendor-card{border-radius:10px;border:2px solid var(--line);padding:14px;background:#fff;position:relative}
+  .vendor-card{border-radius:10px;border:2px solid var(--line);padding:13px;background:#fff;position:relative}
   .vendor-card.L1{border-color:var(--l1-border);background:linear-gradient(180deg,#fff,var(--l1-bg) 400%)}
   .vendor-card.L2{border-color:var(--l2-border)}
   .vendor-card.L3{border-color:var(--l3-border)}
@@ -79,11 +84,11 @@
   .vendor-card.L8{border-color:var(--l8-border)}
   .vendor-card.L9{border-color:var(--l9-border)}
   .vendor-card.L10{border-color:var(--l10-border)}
-  .selected-banner{border-radius:10px;border:2px solid var(--l1-border);background:var(--l1-bg);padding:16px 18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+  .selected-banner{border-radius:10px;border:2px solid var(--l1-border);background:var(--l1-bg);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
   .pill{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
   .small{font-size:12px;color:var(--muted)}
-  .stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px}
-  .stat .val{font-size:26px;font-weight:700;font-family:'IBM Plex Mono',monospace}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  .stat .val{font-size:25px;font-weight:700;font-family:'IBM Plex Mono',monospace}
   a.link-btn{text-decoration:none}
   .warn-box{background:#fff7e0;border:1px solid #ecd48f;border-radius:8px;padding:10px 14px;font-size:13px;color:#7a5a06}
   .err-box{background:#fdecea;border:1px solid #f3c2bf;border-radius:8px;padding:10px 14px;font-size:13px;color:#a33}
@@ -95,7 +100,7 @@
   h1,h2,h3{font-family:'IBM Plex Sans',Inter,system-ui,sans-serif;font-weight:700;letter-spacing:-.01em}
   .num{font-family:'IBM Plex Mono',ui-monospace,monospace}
   .brand{background:linear-gradient(100deg,#0a1d33,#12395f);color:#fff;border-bottom:3px solid var(--accent)}
-  .brand-in{display:flex;align-items:center;gap:14px;padding:14px 20px}
+  .brand-in{display:flex;align-items:center;gap:14px;padding:12px 16px}
   .logo{width:38px;height:38px;border-radius:8px;background:var(--accent);display:grid;place-items:center;font-weight:700;letter-spacing:.02em}
   .brand-t{font-size:17px;font-weight:700}.brand-s{font-size:12px;color:#a9bfd6}
   .topbar{background:rgba(255,255,255,.96)}
@@ -105,24 +110,155 @@
   th{background:#e9eff6;color:#3b4d66}
   tbody tr:hover td{background:#f8fafd}
   .stat{border-top:4px solid var(--ink);border-radius:8px}
-  .stat.s-pending{border-top-color:#e0a830}.stat.s-progress{border-top-color:#2f6fd0}.stat.s-done{border-top-color:#2c9a5f}
-  .status{display:inline-flex;align-items:center;gap:6px;padding:3px 11px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid;white-space:nowrap}
-  .status i{width:8px;height:8px;border-radius:50%;background:currentColor;display:inline-block}
+  .stat.s-pending{border-top-color:#e0a830}.stat.s-progress{border-top-color:#2f6fd0}.stat.s-approval{border-top-color:#8b5cf6}.stat.s-done{border-top-color:#2c9a5f}
+  .status{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:700;border:1px solid;white-space:nowrap}
+  .status i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
   .st-pending{background:#fff4dc;color:#935d00;border-color:#efcf86}
   .st-progress{background:#e3eeff;color:#1b52a8;border-color:#9ec1f2}
+  .st-approval{background:#f3e8ff;color:#6b21a8;border-color:#d8b4fe}
   .st-done{background:#dcf3e4;color:#17713f;border-color:#82c9a0}
-  select.status-select{font:inherit;font-size:12px;font-weight:700;padding:4px 8px;border-radius:999px;border:1px solid;cursor:pointer}
+  select.status-select{font:inherit;font-size:11px;font-weight:700;padding:3px 6px;border-radius:999px;border:1px solid;cursor:pointer;max-width:100%}
   tr.row-pending td:first-child{box-shadow:inset 4px 0 0 #e0a830}
   tr.row-progress td:first-child{box-shadow:inset 4px 0 0 #2f6fd0}
+  tr.row-approval td:first-child{box-shadow:inset 4px 0 0 #8b5cf6}
   tr.row-done td:first-child{box-shadow:inset 4px 0 0 #2c9a5f}
-  .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 13px;font-size:12px;font-weight:600;cursor:pointer;color:var(--muted)}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;color:var(--muted)}
   .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
   .progress{display:flex;height:10px;border-radius:999px;overflow:hidden;background:#e4eaf2}
   .doc-btn{padding:3px 9px;font-size:12px}
-  .search{border:1px solid #c7cfda;border-radius:6px;padding:7px 10px;font-size:13px;min-width:220px;font-family:inherit}
+  .search{border:1px solid #c7cfda;border-radius:6px;padding:6px 9px;font-size:12.5px;min-width:180px;font-family:inherit}
   .stepper{display:flex;align-items:center;gap:8px}.stepper .n{min-width:34px;text-align:center;font-weight:700;font-size:16px}
   .modal-bg{position:fixed;inset:0;background:rgba(10,29,51,.5);display:flex;align-items:center;justify-content:center;z-index:1000;padding:20px}
   @media print{body *{visibility:hidden}#print-area,#print-area *{visibility:visible}#print-area{position:absolute;left:0;top:0;width:100%;box-shadow:none;border:0}}
+
+  /* ===== Refined professional theme v2 ===== */
+  :root{--ink:#0c2340;--ink2:#15355c;--accent:#0b7a8f;--gold:#b8892b;--bg:#eef2f7}
+  body{background:linear-gradient(180deg,#e8eef6 0,#f3f6fa 240px)}
+  .brand{background:linear-gradient(100deg,#08182b,#0f3358 60%,#0b5a6e);border-bottom:3px solid var(--gold)}
+  .logo{background:linear-gradient(135deg,#0b7a8f,#17a2b8);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+  .card{border:1px solid #dbe3ee;box-shadow:0 2px 6px rgba(12,35,64,.06)}
+  .card>h2:first-child{padding-bottom:8px;border-bottom:1px solid #e6ecf4;margin-bottom:10px}
+  th{background:#e6edf6;color:#2f4260;border-color:#cfd9e6}
+  tbody tr:nth-child(even) td{background:#fafcfe}
+  .btn{transition:.15s}.btn:hover{box-shadow:0 1px 4px rgba(12,35,64,.15)}
+  .dz{border:2px dashed #9db3cc;border-radius:10px;padding:18px;text-align:center;background:#f7fafd;color:var(--muted);font-size:13px}
+  .dz.over{background:#e3f1f5;border-color:var(--accent)}
+  .ext{display:inline-block;min-width:42px;text-align:center;padding:2px 7px;border-radius:5px;font-size:10px;font-weight:700;background:#e6edf6;color:#2f4260}
+  .ext.pdf{background:#fde2e1;color:#a33}.ext.xls,.ext.xlsx,.ext.csv,.ext.xlsm{background:#dcf3e4;color:#17713f}.ext.jpg,.ext.jpeg,.ext.png,.ext.webp,.ext.gif{background:#e3eeff;color:#1b52a8}
+  textarea.ta{width:100%;font:inherit;font-size:13.5px;border:1px solid #c7cfda;border-radius:6px;padding:9px 10px;resize:vertical;min-height:90px}
+  .just-col{background:#fff8e6;vertical-align:top;font-size:11.5px;line-height:1.45;white-space:pre-wrap;min-width:140px;max-width:220px;word-break:break-word}
+
+  /* ===== Stylish theme v3 : "Midnight & Teal" ===== */
+  :root{--ink:#0b1b33;--ink2:#14305a;--accent:#14b8a6;--accent2:#0ea5b7;--gold:#f5b942;--bg:#f2f5fb;--line:#e1e8f2;--muted:#64748b;--radius:14px}
+  body,input,select,textarea,button{font-family:'Plus Jakarta Sans','IBM Plex Sans',system-ui,sans-serif}
+  body{background:radial-gradient(900px 380px at 85% -80px,rgba(20,184,166,.16),transparent 70%),radial-gradient(800px 360px at 0 -60px,rgba(20,48,90,.14),transparent 70%),#f2f5fb;min-height:100vh}
+  h1,h2,h3{font-family:'Plus Jakarta Sans',sans-serif;letter-spacing:-.02em;color:var(--ink)}
+  .brand{background:linear-gradient(115deg,#060f20 0,#0f2a52 55%,#0d6b7a 100%);border-bottom:0;box-shadow:0 6px 24px rgba(6,15,32,.28);position:relative}
+  .brand::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#f5b942,#14b8a6,#3b82f6)}
+  .brand-in{padding:14px 16px}
+  .logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#14b8a6,#3b82f6);box-shadow:0 4px 14px rgba(20,184,166,.45);font-weight:800}
+  .brand-t{font-size:19px;font-weight:800;letter-spacing:-.01em}.brand-s{color:#9fc3df;letter-spacing:.04em}
+  .topbar{background:rgba(255,255,255,.82);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);box-shadow:0 4px 18px rgba(11,27,51,.06)}
+  .card{border-radius:var(--radius);border:1px solid var(--line);background:rgba(255,255,255,.96);box-shadow:0 8px 28px rgba(11,27,51,.07);padding:16px 18px}
+  .card>h2:first-child{border-bottom:0;padding-bottom:0;margin-bottom:6px;display:flex;align-items:center;gap:10px}
+  .card>h2:first-child::before{content:"";width:5px;height:20px;border-radius:3px;background:linear-gradient(180deg,#14b8a6,#3b82f6)}
+  .btn{border-radius:9px;border:1px solid var(--line);font-weight:600;padding:7px 13px;box-shadow:0 1px 2px rgba(11,27,51,.05)}
+  .btn:hover{transform:translateY(-1px);box-shadow:0 6px 14px rgba(11,27,51,.12);background:#fff}
+  .btn.primary{background:linear-gradient(135deg,#0f2a52,#14305a);border-color:transparent;color:#fff}
+  .btn.primary:hover{background:linear-gradient(135deg,#14305a,#1b4380)}
+  .btn.accent{background:linear-gradient(135deg,#14b8a6,#0ea5b7);border-color:transparent;box-shadow:0 6px 16px rgba(20,184,166,.35)}
+  .btn.accent:hover{background:linear-gradient(135deg,#0fa593,#0b93a4)}
+  .btn.danger{background:#fff5f5}
+  .stat{border-radius:var(--radius);border:1px solid var(--line);border-top:0;box-shadow:0 8px 24px rgba(11,27,51,.07);position:relative;overflow:hidden}
+  .stat::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:linear-gradient(90deg,#0f2a52,#3b82f6)}
+  .stat.s-pending::before{background:linear-gradient(90deg,#f5b942,#f59e0b)}.stat.s-progress::before{background:linear-gradient(90deg,#3b82f6,#6366f1)}.stat.s-approval::before{background:linear-gradient(90deg,#8b5cf6,#a855f7)}.stat.s-done::before{background:linear-gradient(90deg,#10b981,#14b8a6)}
+  .stat .val{font-weight:800;color:var(--ink)}
+  table{border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;width:100%;table-layout:auto;font-size:12px}
+  th,td{border:0;border-bottom:1px solid var(--line);border-right:1px solid #eef2f8;padding:5px 6px}
+  th{background:linear-gradient(180deg,#eef3fb,#e4ecf7);color:#334a6b;font-weight:700;font-size:11px}
+  tbody tr:nth-child(even) td{background:#f8fafd}tbody tr:hover td{background:#eaf6f8}
+  td input,label.field input,label.field select,.search,textarea.ta{border:1px solid #d3dcea;border-radius:8px;background:#fff;transition:.15s}
+  td input:focus,label.field input:focus,label.field select:focus,.search:focus,textarea.ta:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(20,184,166,.18)}
+  .chip{border-radius:999px;font-weight:600}.chip.on{background:linear-gradient(135deg,#0f2a52,#14305a);border-color:transparent}
+  .vendor-card{border-radius:var(--radius);box-shadow:0 6px 18px rgba(11,27,51,.07);transition:.2s}.vendor-card:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(11,27,51,.12)}
+  .selected-banner{border-radius:var(--radius);border:1px solid #86d9b5;background:linear-gradient(120deg,#e3f8ee,#d8f3f1);box-shadow:0 8px 24px rgba(16,185,129,.14)}
+  .rank-badge,.status{box-shadow:0 1px 2px rgba(0,0,0,.06)}
+  .progress{height:12px;box-shadow:inset 0 1px 3px rgba(11,27,51,.12)}
+  .dz{border-radius:var(--radius);background:linear-gradient(180deg,#f8fbff,#eef5fb);border-color:#a9c0da}
+  .modal-bg{backdrop-filter:blur(4px);background:rgba(6,15,32,.55)}
+  .warn-box{border-radius:10px}.err-box{border-radius:10px}
+  ::-webkit-scrollbar{height:10px;width:10px}::-webkit-scrollbar-thumb{background:#bccbe0;border-radius:8px}
+  @media print{body{background:#fff}.card{box-shadow:none}}
+
+  /* ===== Widescreen Single-Screen Table Fit Utilities ===== */
+  .table-fit-wrap{width:100%;overflow-x:auto}
+  .widescreen-table{width:100%;table-layout:auto;font-size:12px}
+  .widescreen-table th{padding:5px 6px;font-size:11px;white-space:normal;word-break:break-word}
+  .widescreen-table td{padding:5px 6px;font-size:12px}
+  .widescreen-table .col-wrap{white-space:normal;word-break:break-word;line-height:1.35}
+  .widescreen-table .col-compact{white-space:nowrap;width:1%}
+  .widescreen-table .col-num{white-space:nowrap;text-align:right;width:1%}
+  .widescreen-table .col-center{white-space:nowrap;text-align:center;width:1%}
+  .dash-site-select{min-width:110px;max-width:165px;width:100%;padding:3px 6px;font-size:11.5px;border-radius:7px}
+  .dash-date-input{min-width:118px;max-width:132px;padding:3px 5px;font-size:11.5px;border-radius:7px}
+  .dash-actions{display:inline-flex;align-items:center;gap:4px;flex-wrap:nowrap}
+  .dash-actions .btn{padding:4px 8px;font-size:11.5px;border-radius:7px;line-height:1.2}
+  .boq-table td input{padding:4px 6px;font-size:12px}
+  .boq-table .inp-sno{width:38px;text-align:center}
+  .boq-table .inp-uom{min-width:52px;max-width:74px}
+  .boq-table .inp-qty{min-width:56px;max-width:76px;text-align:right}
+  .boq-table .inp-gst{min-width:50px;max-width:66px;text-align:right}
+  .boq-table .inp-rate{min-width:76px;text-align:right}
+  .preview-table th,.preview-table td{padding:4px 5px;font-size:11.5px}
+  .preview-table th{font-size:10.5px}
+
+  /* ===== Vendor Quotation Tabs (L1, L2, L3...) ===== */
+  .vq-tabs{display:flex;gap:8px;flex-wrap:wrap;border-bottom:2px solid var(--line);padding-bottom:10px;margin-bottom:14px}
+  .vq-tab{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:10px;border:1.5px solid var(--line);background:#f8fafd;color:var(--ink);font-size:12.5px;font-weight:700;cursor:pointer;transition:.15s}
+  .vq-tab:hover{background:#fff;transform:translateY(-1px);box-shadow:0 4px 10px rgba(11,27,51,.08)}
+  .vq-tab.active{background:var(--ink);color:#fff;border-color:var(--ink);box-shadow:0 6px 14px rgba(11,27,51,.16)}
+  .vq-tab .vq-cnt{padding:1px 7px;border-radius:999px;font-size:11px;background:rgba(15,39,66,.08);color:inherit}
+  .vq-tab.active .vq-cnt{background:rgba(255,255,255,.22);color:#fff}
+  .vq-dz{border:2px dashed #9db3cc;border-radius:12px;padding:18px;text-align:center;background:linear-gradient(180deg,#f8fbff,#eef5fb);color:var(--muted);font-size:13px;outline:none;transition:.15s;cursor:pointer}
+  .vq-dz:hover,.vq-dz:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(20,184,166,.16)}
+  .vq-dz.over{background:#e3f1f5;border-color:var(--accent)}
+  .vq-boxes-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;align-items:start}
+  .vq-box{border:2px solid var(--line);border-radius:12px;background:#fff;padding:13px;transition:.15s;outline:none;box-shadow:0 4px 14px rgba(11,27,51,.05)}
+  .vq-box:hover,.vq-box:focus{border-color:var(--accent);box-shadow:0 6px 20px rgba(11,27,51,.1)}
+  .vq-box.focused{border-color:var(--ink);box-shadow:0 0 0 3px rgba(15,42,82,.14)}
+  .vq-box.over{background:#e3f1f5;border-color:var(--accent)}
+  .vq-box-drop{border:1.5px dashed #9db3cc;border-radius:9px;padding:12px 10px;text-align:center;background:#f8fbff;color:var(--muted);font-size:12px;margin-top:8px;transition:.15s}
+  .vq-box.over .vq-box-drop{background:#dff3f6;border-color:var(--accent)}
+  .vq-file-list{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+  .vq-file-item{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:#fafcfe;font-size:11.5px}
+  .vq-paste-box{border:1px solid #d3dcea;border-radius:9px;padding:8px 10px;font-size:12.5px;width:100%;min-height:66px;resize:vertical;background:#fff}
+  .vq-paste-box:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(20,184,166,.16)}
+
+  /* ===== Theme choices ===== */
+  .theme-sel{margin-left:auto;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:6px 10px;font-size:12px;font-weight:600;cursor:pointer}
+  .theme-sel option{color:#0b1b33}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:6px}.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  [data-theme=royal]{--accent:#c8962e;--accent2:#d4a037}
+  [data-theme=royal] body,body[data-theme=royal]{background:radial-gradient(900px 380px at 85% -80px,rgba(200,150,46,.16),transparent 70%),radial-gradient(800px 360px at 0 -60px,rgba(91,22,48,.14),transparent 70%),#f8f4f2}
+  body[data-theme=royal] .brand{background:linear-gradient(115deg,#24080f 0,#5b1630 55%,#8a2c3f 100%)}
+  body[data-theme=royal] .brand::after{background:linear-gradient(90deg,#f5d27a,#c8962e,#8a2c3f)}
+  body[data-theme=royal] .logo{background:linear-gradient(135deg,#c8962e,#e6b951);color:#3b0f1d;box-shadow:0 4px 14px rgba(200,150,46,.45)}
+  body[data-theme=royal] .btn.primary,body[data-theme=royal] .chip.on{background:linear-gradient(135deg,#5b1630,#7f1d3a)}
+  body[data-theme=royal] .btn.accent{background:linear-gradient(135deg,#c8962e,#e0ad3f);box-shadow:0 6px 16px rgba(200,150,46,.35);color:#2c0a14}
+  body[data-theme=royal] .card>h2:first-child::before{background:linear-gradient(180deg,#c8962e,#8a2c3f)}
+  body[data-theme=royal] th{background:linear-gradient(180deg,#f7eee9,#efe2da);color:#5b1630}
+  body[data-theme=royal] tbody tr:hover td{background:#fbf1e3}
+  body[data-theme=royal] .stat::before{background:linear-gradient(90deg,#5b1630,#c8962e)}
+  body[data-theme=forest] .brand{background:linear-gradient(115deg,#04241a 0,#0b5d46 55%,#0f766e 100%)}
+  body[data-theme=forest] .brand::after{background:linear-gradient(90deg,#a3e635,#10b981,#0ea5b7)}
+  body[data-theme=forest] .logo{background:linear-gradient(135deg,#10b981,#84cc16);box-shadow:0 4px 14px rgba(16,185,129,.45)}
+  body[data-theme=forest] .btn.primary,body[data-theme=forest] .chip.on{background:linear-gradient(135deg,#064e3b,#0b5d46)}
+  body[data-theme=forest] .btn.accent{background:linear-gradient(135deg,#10b981,#059669);box-shadow:0 6px 16px rgba(16,185,129,.35)}
+  body[data-theme=forest] .card>h2:first-child::before{background:linear-gradient(180deg,#84cc16,#059669)}
+  body[data-theme=forest] th{background:linear-gradient(180deg,#eaf6f0,#dcefe6);color:#0b5d46}
+  body[data-theme=forest] tbody tr:hover td{background:#eaf8f0}
+  body[data-theme=forest] .stat::before{background:linear-gradient(90deg,#064e3b,#10b981)}
+  .date-step-btn{padding:3px 8px;font-size:11px;border-radius:6px;line-height:1.2}
 </style>
 </head>
 <body>
@@ -130,52 +266,17 @@
 <script type="text/babel" data-presets="react">
 const { useState, useEffect, useMemo } = React;
 
-/* ================= CLOUD SYNC SETTINGS - edit these two lines ================= */
-const CLOUD={
-  clientId:'PASTE_YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com', // Google Cloud > Credentials > OAuth client ID (Web)
-  allowedEmail:'yourname@gmail.com'                                  // the ONE Gmail account allowed to use this app
-};
-const CLOUD_ON=()=>!/^PASTE/.test(CLOUD.clientId)&&!/^yourname@/.test(CLOUD.allowedEmail);
-/* Data is stored in that account's private Google Drive app folder (hidden, only this app can read it).
-   Left unconfigured, the app runs in local-only mode exactly as before. */
-const Cloud={token:null,exp:0,email:null,fileId:null};
-function waitGoogle(){ return new Promise((res,rej)=>{ let n=0; const t=setInterval(()=>{ if(window.google&&google.accounts&&google.accounts.oauth2){clearInterval(t);res();} else if(++n>50){clearInterval(t);rej(new Error('Google sign-in could not load. Check your internet connection.'));} },100); }); }
-async function cloudSignIn(prompt){
-  await waitGoogle();
-  return new Promise((res,rej)=>{
-    const c=google.accounts.oauth2.initTokenClient({client_id:CLOUD.clientId,scope:'openid email https://www.googleapis.com/auth/drive.appdata',hint:CLOUD.allowedEmail,
-      callback:async r=>{
-        if(r.error) return rej(new Error(r.error_description||r.error));
-        try{
-          const u=await (await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+r.access_token}})).json();
-          if((u.email||'').toLowerCase()!==CLOUD.allowedEmail.toLowerCase()){ google.accounts.oauth2.revoke(r.access_token,()=>{}); return rej(new Error('This app is locked to '+CLOUD.allowedEmail+'. You signed in as '+(u.email||'another account')+'.')); }
-          Cloud.token=r.access_token; Cloud.exp=Date.now()+(r.expires_in-60)*1000; Cloud.email=u.email; res(u.email);
-        }catch(e){ rej(e); }
-      },
-      error_callback:e=>rej(new Error(e.type==='popup_closed'?'Sign-in window was closed.':(e.type||'Sign-in failed')))});
-    c.requestAccessToken({prompt:prompt});
-  });
+/* ---------------- date helpers (local timezone safe) ---------------- */
+function localDateStr(d = new Date()){
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
 }
-async function cloudEnsureToken(){ if(!(Cloud.token&&Date.now()<Cloud.exp)) await cloudSignIn(''); }
-async function drive(path,opts){ const r=await fetch('https://www.googleapis.com'+path,{...opts,headers:{Authorization:'Bearer '+Cloud.token,...((opts&&opts.headers)||{})}}); if(!r.ok) throw new Error('Google Drive error '+r.status); return r; }
-async function cloudFindFile(){ if(Cloud.fileId) return Cloud.fileId; const j=await (await drive('/drive/v3/files?spaces=appDataFolder&fields=files(id)&q='+encodeURIComponent("name='vcc-data.json'"))).json(); Cloud.fileId=j.files&&j.files[0]?j.files[0].id:null; return Cloud.fileId; }
-async function cloudPull(){ const id=await cloudFindFile(); return id?(await drive('/drive/v3/files/'+id+'?alt=media')).json():null; }
-async function driveUpload(name,payload,id){
-  const B='vccboundary', meta=id?{}:{name:name,parents:['appDataFolder']};
-  const body='--'+B+'\r\nContent-Type: application/json\r\n\r\n'+JSON.stringify(meta)+'\r\n--'+B+'\r\nContent-Type: application/json\r\n\r\n'+JSON.stringify(payload)+'\r\n--'+B+'--';
-  const r=await drive('/upload/drive/v3/files'+(id?'/'+id:'')+'?uploadType=multipart&fields=id',{method:id?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+B},body});
-  return (await r.json()).id;
-}
-async function cloudListBackups(){ const j=await (await drive('/drive/v3/files?spaces=appDataFolder&orderBy=name%20desc&pageSize=100&fields=files(id,name)&q='+encodeURIComponent("name contains 'vcc-backup-'"))).json(); return j.files||[]; }
-async function cloudPushNow(){
-  const comparisons=loadComparisons(); if(!comparisons.length && !Cloud.fileId && !(await cloudFindFile())) return;
-  const payload={app:'vendor-cost-comparison',ts:safeNum(localStorage.getItem('vcc_local_ts'))||Date.now(),lastRef:loadLastRef(),comparisons};
-  Cloud.fileId=await driveUpload('vcc-data.json',payload,await cloudFindFile());
-  const day=new Date().toISOString().slice(0,10); // one dated backup file per day, newest 14 kept
-  if(localStorage.getItem('vcc_cloud_bk_day')!==day){
-    await driveUpload('vcc-backup-'+day+'.json',payload,null); localStorage.setItem('vcc_cloud_bk_day',day);
-    const all=await cloudListBackups(); for(const f of all.slice(14)) await drive('/drive/v3/files/'+f.id,{method:'DELETE'});
-  }
+function shiftDateStr(dateStr, days){
+  const base = /^\d{4}-\d{2}-\d{2}$/.test(dateStr || '') ? new Date(dateStr + 'T00:00:00') : new Date();
+  base.setDate(base.getDate() + days);
+  return localDateStr(base);
 }
 
 /* ---------------- calculation engine ---------------- */
@@ -192,9 +293,6 @@ function uid(p){ return p+'_'+Math.random().toString(36).slice(2,9); }
 function formatINR(v){
   return '₹' + new Intl.NumberFormat('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number.isFinite(v)?v:0);
 }
-// jsPDF's standard fonts (Helvetica) do NOT include the ₹ glyph (U+20B9) — that mismatch
-// is what was rendering as a broken box / cross mark in the old PDF. The PDF always uses
-// "Rs." instead so every character is guaranteed to exist in the font.
 function formatINRPdf(v){
   return 'Rs. ' + new Intl.NumberFormat('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number.isFinite(v)?v:0);
 }
@@ -220,9 +318,6 @@ function computeVendorResult(vendor, lines, rates){
     lineResults.push({lineId:line.id,sno:line.sno,description:line.description,qty,rate:hasRate?rate:null,amount,gstPercent:line.gstPercent,lineGst:gst});
   });
   basic = round2(basic); lineGstTotal = round2(lineGstTotal);
-  // Management fee is fully user-editable for every vendor (CBRE or not). The UI layer
-  // is responsible for defaulting it (CBRE->3%, non-CBRE->0%) only until the user
-  // manually overrides it; here we just trust whatever numeric value is stored.
   const feePct = (typeof vendor.feePercent==='number' && !Number.isNaN(vendor.feePercent) && vendor.feePercent>=0) ? vendor.feePercent : (cbre?CBRE_FEE_PCT:0);
   const fee = round2(basic*(feePct/100));
   const wAvgGst = basic>0 ? gstWeighted/basic : 0;
@@ -243,7 +338,7 @@ function rankVendors(results){
     let rank, tie=false;
     if(i>0 && sorted[i-1].grandTotal===res.grandTotal){
       rank = ranked[i-1].rank; tie=true; ranked[i-1]={...ranked[i-1],isTie:true};
-    } else { rank = 'L'+(i+1); } // dynamic - not capped at L3, works for any vendor count
+    } else { rank = 'L'+(i+1); }
     ranked.push({...res, rank, isTie:tie});
   });
   const unranked = notRankable.map(r=>({...r,rank:'NR',isTie:false}));
@@ -254,8 +349,6 @@ function rankOrderValue(rank){
   const n = parseInt(String(rank).replace('L',''),10);
   return Number.isFinite(n) ? n : Number.MAX_SAFE_INTEGER-1;
 }
-// Maps any rank to one of the 10 defined colour classes (cycling for L11+). Only the
-// colour cycles - the badge/label text always shows the vendor's true rank (e.g. "L11").
 function rankColorClass(rank){
   if(rank==='NR') return 'NR';
   const n = parseInt(String(rank).replace('L',''),10);
@@ -267,45 +360,90 @@ function exportOrder(results){
   return [...ranked].sort((a,b)=>rankOrderValue(a.rank)-rankOrderValue(b.rank));
 }
 
+function getQuotationSlots(ordered, allVendors){
+  const allZero = ordered.length > 0 && ordered.every(r => r.grandTotal === 0);
+  const rankCounts = {};
+  if(!allZero){
+    ordered.forEach(r => {
+      const k = r.rank === 'NR' ? 'Unranked' : r.rank;
+      rankCounts[k] = (rankCounts[k] || 0) + 1;
+    });
+  }
+  const seenCounts = {};
+  return ordered.map((r, idx) => {
+    const vIdx = allVendors ? allVendors.findIndex(v => v.id === r.vendor.id) : idx;
+    const displayNum = vIdx >= 0 ? vIdx + 1 : idx + 1;
+    const vName = r.vendor.name.trim() || ('Vendor ' + displayNum);
+    let slotRank, folderName;
+    if(allZero){
+      slotRank = 'L' + displayNum;
+      folderName = slotRank;
+    } else if(r.rank === 'NR'){
+      slotRank = 'NR';
+      folderName = 'Unranked - ' + sanitizeFilename(vName);
+    } else {
+      slotRank = r.rank;
+      const base = r.rank;
+      if((rankCounts[base] || 0) > 1){
+        seenCounts[base] = (seenCounts[base] || 0) + 1;
+        folderName = base + '_' + seenCounts[base] + ' - ' + sanitizeFilename(vName);
+      } else {
+        folderName = base;
+      }
+    }
+    return {
+      ...r,
+      slotRank,
+      folderName,
+      displayName: vName,
+      vendorNumber: displayNum
+    };
+  });
+}
+
 /* ---------------- persistence ---------------- */
 const LS_COMPARISONS = 'vcc_comparisons_v1';
 const LS_LASTREF = 'vcc_last_ref_v1';
-
-function loadComparisons(){ try{ return JSON.parse(localStorage.getItem(LS_COMPARISONS)||'[]'); }catch(e){ return []; } }
 const LS_BACKUPS='vcc_backups_v1';
-function loadBackups(){ try{ return JSON.parse(localStorage.getItem(LS_BACKUPS)||'[]'); }catch(e){ return []; } }
-function pushBackup(list,reason){
-  let b=loadBackups(); b.unshift({ts:Date.now(),reason:reason||'Save',count:list.length,data:list}); b=b.slice(0,12);
-  while(b.length){ try{ localStorage.setItem(LS_BACKUPS,JSON.stringify(b)); return; }catch(e){ b.pop(); } }
+
+let _MEM={comps:[],backups:[],ok:false}, _kv=null;
+function kvOpen(){ return _kv||(_kv=new Promise((res,rej)=>{ const r=indexedDB.open('vcc_main_v1',1); r.onupgradeneeded=()=>{ r.result.createObjectStore('kv'); }; r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); })); }
+function kvGet(k){ return kvOpen().then(db=>new Promise((res,rej)=>{ const q=db.transaction('kv','readonly').objectStore('kv').get(k); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); })); }
+function kvSet(k,v){ return kvOpen().then(db=>new Promise((res,rej)=>{ const t=db.transaction('kv','readwrite'); t.objectStore('kv').put(JSON.parse(JSON.stringify(v)),k); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error); })); }
+async function initStore(){
+  const ls=k=>{ try{ return JSON.parse(localStorage.getItem(k)||'[]'); }catch(e){ return []; } };
+  try{
+    try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+    let c=await kvGet('comps'), b=await kvGet('backups');
+    if(c===undefined){ c=ls(LS_COMPARISONS); b=ls(LS_BACKUPS); await kvSet('comps',c); await kvSet('backups',b);
+      try{ localStorage.removeItem(LS_COMPARISONS); localStorage.removeItem(LS_BACKUPS); }catch(e){} }
+    _MEM={comps:c||[],backups:b||[],ok:true};
+  }catch(e){ _MEM={comps:ls(LS_COMPARISONS),backups:ls(LS_BACKUPS),ok:false}; }
 }
-function saveComparisons(list,reason,noCloud){
-  try{ localStorage.setItem(LS_COMPARISONS, JSON.stringify(list)); }
-  catch(e){ alert('Browser storage is full - the save did not complete. Download a full backup from the dashboard and clear older comparisons.'); return false; }
-  if(!noCloud){ localStorage.setItem('vcc_local_ts',String(Date.now())); if(window.__cloudPush) window.__cloudPush(); }
-  pushBackup(list,reason); return true; // every save also writes a local snapshot and (when signed in) a Google Drive copy
+function loadComparisons(){ return _MEM.comps; }
+function loadBackups(){ return _MEM.backups; }
+function pushBackup(list,reason){
+  const b=[{ts:Date.now(),reason:reason||'Save',count:list.length,data:list},..._MEM.backups].slice(0,12); _MEM.backups=b;
+  if(_MEM.ok){ kvSet('backups',b).catch(()=>{}); return; }
+  let t=[...b]; while(t.length){ try{ localStorage.setItem(LS_BACKUPS,JSON.stringify(t)); return; }catch(e){ t.pop(); } }
+}
+function saveComparisons(list,reason){
+  _MEM.comps=list;
+  if(_MEM.ok){ kvSet('comps',list).catch(e=>alert('Save failed: '+(e&&e.message||e)+'. Download a full backup from the dashboard.')); }
+  else { try{ localStorage.setItem(LS_COMPARISONS, JSON.stringify(list)); }catch(e){ alert('Browser storage is full - the save did not complete. Download a full backup from the dashboard.'); return false; } }
+  pushBackup(list,reason); return true;
 }
 function downloadBlob(blob,name){ const u=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000); }
 async function buildBackup(comparisons,lastRef){ return {app:'vendor-cost-comparison',version:2,ts:Date.now(),lastRef,comparisons}; }
-const STATUSES=['Pending','In Progress','Completed'];
-const STATUS_CLS={'Pending':'st-pending','In Progress':'st-progress','Completed':'st-done'};
-const ROW_CLS={'Pending':'row-pending','In Progress':'row-progress','Completed':'row-done'};
+const STATUSES=['Pending','In Progress','Approval Phase','Completed'];
+const STATUS_CLS={'Pending':'st-pending','In Progress':'st-progress','Approval Phase':'st-approval','Completed':'st-done'};
+const ROW_CLS={'Pending':'row-pending','In Progress':'row-progress','Approval Phase':'row-approval','Completed':'row-done'};
 function StatusChip({s}){ return <span className={'status '+(STATUS_CLS[s]||'st-pending')}><i/>{s||'Pending'}</span>; }
-function BrandBar({cloud}){ return <div className="brand"><div className="container brand-in"><div className="logo">VC</div><div><div className="brand-t">Vendor Cost Comparison</div><div className="brand-s">Procurement &amp; bid evaluation console</div></div>
-  {cloud && <div style={{marginLeft:'auto',display:'flex',gap:10,alignItems:'center',flexWrap:'wrap',fontSize:12}}>
-    {cloud.on ? <React.Fragment>
-      <span style={{color:cloud.state==='error'?'#ffb4ab':cloud.state==='syncing'?'#ffe08a':'#9be7bb'}}>&#9679; {cloud.msg}</span>
-      {cloud.email && <span style={{color:'#a9bfd6'}}>{cloud.email}</span>}
-      <button type="button" className="btn" onClick={cloud.sync}>Sync now</button><button type="button" className="btn" onClick={cloud.signOut}>Sign out</button>
-    </React.Fragment> : <span style={{color:'#a9bfd6'}}>Local only - cloud sync not configured</span>}
-  </div>}
-</div></div>; }
-function LoginScreen({onSignIn,err,busy}){
-  return <div className="container" style={{paddingTop:60,maxWidth:520}}><div className="card" style={{textAlign:'center',padding:32}}>
-    <h2 style={{fontSize:20}}>Sign in to continue</h2>
-    <p className="small" style={{margin:'10px 0 18px',lineHeight:1.6}}>Access is limited to <b>{CLOUD.allowedEmail}</b>. Your comparisons are saved to that account&rsquo;s private Google Drive and load automatically on any device after you sign in.</p>
-    <Btn variant="primary" onClick={()=>onSignIn('select_account')} disabled={busy}>{busy?'Signing in\u2026':'Sign in with Google'}</Btn>
-    {err && <p className="err-box" style={{marginTop:16,textAlign:'left'}}>{err}</p>}
-  </div></div>;
+function BrandBar(){
+  const [t,setT]=useState(()=>{ try{ return localStorage.getItem('vcc_theme')||'midnight'; }catch(e){ return 'midnight'; } });
+  useEffect(()=>{ document.body.setAttribute('data-theme',t); try{ localStorage.setItem('vcc_theme',t); }catch(e){} },[t]);
+  return <div className="brand"><div className="container brand-in"><div className="logo">VC</div><div><div className="brand-t">Vendor Cost Comparison</div><div className="brand-s">Procurement &amp; bid evaluation console</div></div>
+    <select className="theme-sel" value={t} onChange={e=>setT(e.target.value)} title="Change theme"><option value="midnight">Theme: Midnight &amp; Teal</option><option value="royal">Theme: Royal Maroon &amp; Gold</option><option value="forest">Theme: Forest Emerald</option></select></div></div>;
 }
 function loadLastRef(){ return safeNum(localStorage.getItem(LS_LASTREF) || '0'); }
 function saveLastRef(n){ localStorage.setItem(LS_LASTREF, String(n)); }
@@ -315,7 +453,7 @@ function formatRef(n){ return 'CC-' + String(n).padStart(4,'0'); }
 function blankState(){
   const vendors = ['vendor1','vendor2','vendor3'].map(id=>({id,name:'',type:'',code:'',deliveryTimeline:'',paymentTerms:'',quotationValidity:'',warranty:'',feePercent:0,feeManual:false}));
   const l1 = {id:uid('boq'),sno:1,description:'',uom:'',qty:null,gstPercent:DEFAULT_GST};
-  return {refNo:null,isSaved:false,project:{activityName:'',comparisonDate:new Date().toISOString().slice(0,10),preparedBy:'',department:'',status:'Pending'},boqLines:[l1],vendors,rates:{},docs:[]};
+  return {refNo:null,isSaved:false,project:{activityName:'',site:'',comparisonDate:localDateStr(),preparedBy:'',department:'',status:'Pending'},boqLines:[l1],vendors,rates:{},docs:[],docKey:uid('doc'),justification:{category:'',text:''}};
 }
 function sampleState(){
   const l1=uid('boq'), l2=uid('boq'), l3=uid('boq'), l4=uid('boq'), l5=uid('boq');
@@ -335,23 +473,20 @@ function sampleState(){
   rates[rateKey('vendor1',l1)]=500; rates[rateKey('vendor1',l2)]=100; rates[rateKey('vendor1',l3)]=5000; rates[rateKey('vendor1',l4)]=8000; rates[rateKey('vendor1',l5)]=3000;
   rates[rateKey('vendor2',l1)]=550; rates[rateKey('vendor2',l2)]=95;  rates[rateKey('vendor2',l3)]=4500; rates[rateKey('vendor2',l4)]=7600; rates[rateKey('vendor2',l5)]=2800;
   rates[rateKey('vendor3',l1)]=480; rates[rateKey('vendor3',l2)]=110; rates[rateKey('vendor3',l3)]=5200; rates[rateKey('vendor3',l4)]=8300; rates[rateKey('vendor3',l5)]=3200;
-  return {refNo:null,isSaved:false,project:{activityName:'Electrical Maintenance Work',comparisonDate:new Date().toISOString().slice(0,10),preparedBy:'',department:'',status:'Pending'},boqLines,vendors,rates,docs:[]};
+  return {refNo:null,isSaved:false,project:{activityName:'Electrical Maintenance Work',comparisonDate:localDateStr(),preparedBy:'',department:'',status:'Pending'},boqLines,vendors,rates,docs:[],justification:{category:'',text:''}};
 }
 
 /* ---------------- small UI atoms ---------------- */
-function Field({label,value,onChange,type='text',placeholder}){
+function Field({label,value,onChange,type='text',placeholder,extra}){
   return <label className="field">{label}
     <input type={type} value={value} placeholder={placeholder} onChange={e=>onChange(e.target.value)} />
+    {extra}
   </label>;
 }
 function Btn({children,onClick,variant,disabled,title}){
   return <button title={title} className={"btn"+(variant?(' '+variant):'')} onClick={onClick} disabled={disabled}>{children}</button>;
 }
 
-// Replaces window.confirm(), which is commonly disabled/silently no-op inside sandboxed
-// preview iframes (e.g. an inline artifact viewer) - a blocked confirm() would make
-// `if(!confirm(...)) return;` bail out on every call, looking exactly like the action
-// being "stuck". This is a real in-page modal instead, so it always actually works.
 function ConfirmModal({message, confirmLabel, cancelLabel, danger, onYes, onNo}){
   return <div style={{position:'fixed',inset:0,background:'rgba(17,28,44,0.45)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:1000,padding:20}} onClick={onNo}>
     <div className="card" style={{maxWidth:440,width:'100%',boxShadow:'0 12px 32px rgba(17,28,44,.25)'}} onClick={e=>e.stopPropagation()}>
@@ -364,43 +499,361 @@ function ConfirmModal({message, confirmLabel, cancelLabel, danger, onYes, onNo})
   </div>;
 }
 function useConfirmDialog(){
-  const [state, setState] = useState(null); // {message, resolve}
+  const [state, setState] = useState(null);
   const ask = (message) => new Promise(resolve=>{ setState({message, resolve}); });
   const respond = (result) => { setState(s=>{ if(s) s.resolve(result); return null; }); };
   const dialogNode = state ? <ConfirmModal message={state.message} onYes={()=>respond(true)} onNo={()=>respond(false)}/> : null;
   return [ask, dialogNode];
 }
 
+/* ---------------- Sites, completion stamp, reports ---------------- */
+const LS_SITES='vcc_sites_v1';
+function loadSites(){ try{ return JSON.parse(localStorage.getItem(LS_SITES)||'[]'); }catch(e){ return []; } }
+function saveSites(a){ try{ localStorage.setItem(LS_SITES,JSON.stringify(a)); }catch(e){} }
+function siteList(cs){ const x=new Set(loadSites()); (cs||[]).forEach(c=>c.project&&c.project.site&&x.add(c.project.site)); return [...x].sort(); }
+function stampDone(c){ const pr=c.project||{}; return {...c,project:{...pr,completedOn:pr.status==='Completed'?(pr.completedOn||localDateStr()):''}}; }
+const ML=m=>/^\d{4}-\d{2}$/.test(m)?new Date(m+'-01T00:00:00').toLocaleString('en-US',{month:'short',year:'numeric'}):m;
+const SERIES=[['Pending','#f59e0b',[245,158,11]],['In Progress','#3b82f6',[59,130,246]],['Approval Phase','#8b5cf6',[139,92,246]],['Completed','#10b981',[16,185,129]]];
+
+function SiteSelect({value,onChange}){
+  const [list,setList]=useState(()=>{ const x=new Set(loadSites()); if(value) x.add(value); return [...x].sort(); });
+  const [adding,setAdding]=useState(false); const [nv,setNv]=useState('');
+  const add=()=>{ const v=nv.trim(); if(!v) return; const l=[...new Set([...loadSites(),v])].sort(); saveSites(l); setList(x=>[...new Set([...x,...l])].sort()); onChange(v); setNv(''); setAdding(false); };
+  return <label className="field">Site location
+    {adding ? <div style={{display:'flex',gap:6}}><input autoFocus value={nv} placeholder="New location name" onChange={e=>setNv(e.target.value)} onKeyDown={e=>{ if(e.key==='Enter'){ e.preventDefault(); add(); } }}/><Btn variant="primary" onClick={add}>Add</Btn><Btn onClick={()=>setAdding(false)}>Cancel</Btn></div>
+    : <div style={{display:'flex',gap:6}}><select style={{flex:1}} value={value||''} onChange={e=>{ if(e.target.value==='__new') setAdding(true); else onChange(e.target.value); }}><option value="">Select site...</option>{list.map(x=><option key={x}>{x}</option>)}<option value="__new">+ Add new location...</option></select><button type="button" className="btn accent" style={{whiteSpace:'nowrap'}} onClick={()=>setAdding(true)}>+ Add site</button></div>}
+  </label>;
+}
+
+function StatusChart({data,label}){
+  const max=Math.max(1,...data.map(d=>Math.max(d.Pending||0,d['In Progress']||0,d['Approval Phase']||0,d.Completed||0)));
+  const bw=16, gw=bw*4+26, W=Math.max(560,70+data.length*gw), H=250, base=205, top=18; const h=v=>(v/max)*(base-top);
+  if(!data.length) return <p className="small">No activities for this selection.</p>;
+  return <div style={{overflowX:'auto'}}><svg viewBox={'0 0 '+W+' '+H} style={{width:'100%',minWidth:Math.min(W,760)}}>
+    {[0,.25,.5,.75,1].map(t=>{ const y=base-t*(base-top); return <g key={t}><line x1="44" x2={W-8} y1={y} y2={y} stroke="#e1e8f2"/><text x="38" y={y+3} fontSize="9" textAnchor="end" fill="#64748b">{Math.round(t*max*10)/10}</text></g>; })}
+    {data.map((d,i)=>{ const x0=56+i*gw; return <g key={d.key}>
+      {SERIES.map(([k,c],j)=>{ const v=d[k]||0; return <g key={k}><rect x={x0+j*bw} y={base-h(v)} width={bw-2} height={h(v)} rx="2" fill={c}/>{v>0&&<text x={x0+j*bw+(bw-2)/2} y={base-h(v)-3} fontSize="9" textAnchor="middle" fill="#334a6b">{v}</text>}</g>; })}
+      <text x={x0+bw*2-1} y={base+16} fontSize="10" textAnchor="middle" fill="#334a6b">{String(label(d.key)).slice(0,14)}</text></g>; })}
+  </svg><div className="legend">{SERIES.map(([k,c])=><span key={k}><i style={{background:c}}/>{k}</span>)}</div></div>;
+}
+
+function drawPdfChart(doc,data,lab,x,y,w,h,title){
+  doc.setFont('helvetica','bold'); doc.setFontSize(10); doc.setTextColor(12,35,64); doc.text(title,x,y);
+  SERIES.forEach(([k,c,rgb],i)=>{ doc.setFillColor(...rgb); doc.rect(x+w-330+i*84,y-8,8,8,'F'); doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(80,90,105); doc.text(k,x+w-319+i*84,y-1); });
+  const base=y+h-14, top=y+14; const max=Math.max(1,...data.map(d=>Math.max(d.Pending||0,d['In Progress']||0,d['Approval Phase']||0,d.Completed||0)));
+  doc.setDrawColor(225,232,242); doc.setLineWidth(.5);
+  [0,.5,1].forEach(t=>{ const yy=base-t*(base-top); doc.line(x+14,yy,x+w,yy); doc.setFontSize(7); doc.setTextColor(100,116,139); doc.text(String(Math.round(t*max*10)/10),x+11,yy+2,{align:'right'}); });
+  if(!data.length) return;
+  const gw=Math.min(90,(w-20)/data.length), bw=Math.min(14,(gw-10)/4);
+  data.forEach((d,i)=>{ const gx=x+18+i*gw;
+    SERIES.forEach(([k,c,rgb],j)=>{ const v=d[k]||0, hh=v/max*(base-top); doc.setFillColor(...rgb); if(hh>0) doc.rect(gx+j*bw,base-hh,bw-1,hh,'F'); if(v>0){ doc.setFontSize(7); doc.setTextColor(50,60,80); doc.text(String(v),gx+j*bw+(bw-1)/2,base-hh-2,{align:'center'}); } });
+    doc.setFontSize(7.5); doc.setTextColor(50,60,80); doc.text(String(lab(d.key)).slice(0,14),gx+bw*2,base+10,{align:'center'}); });
+}
+const repRows=(a,lab)=>a.map(r=>[lab(r.key),r.total,r.Pending||0,r['In Progress']||0,r['Approval Phase']||0,r.Completed||0,(r.total?Math.round((r.Completed||0)/r.total*1000)/10:0)+'%',r.value]);
+const repTot=a=>{ const t={total:0,Pending:0,'In Progress':0,'Approval Phase':0,Completed:0,value:0}; a.forEach(r=>{ Object.keys(t).forEach(k=>t[k]+=(r[k]||0)); }); return ['TOTAL',t.total,t.Pending,t['In Progress'],t['Approval Phase'],t.Completed,(t.total?Math.round(t.Completed/t.total*1000)/10:0)+'%',t.value]; };
+
+function exportReportXlsx(c){
+  const wb=XLSX.utils.book_new(); const hdr=k=>[k,'Total','Pending','In Progress','Approval Phase','Completed','Completion %','Completed value (INR)'];
+  const add=(name,aoa,w)=>{ const ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=w.map(x=>({wch:x})); XLSX.utils.book_append_sheet(wb,ws,name); };
+  const W=[18,8,10,12,14,11,13,22];
+  add('Month-wise',[hdr('Month'),...repRows(c.byMonth,ML),repTot(c.byMonth)],W);
+  add('Site-wise',[hdr('Site'),...repRows(c.bySite,x=>x),repTot(c.bySite)],W);
+  const months=c.byMonth.map(m=>m.key), sites=c.bySite.map(x=>x.key);
+  add('Completed Month x Site',[['Site',...months.map(ML),'Total'],...sites.map(st=>{ const r=months.map(m=>c.f.filter(i=>i.site===st&&i.month===m&&i.status==='Completed').length); return [st,...r,r.reduce((a,b)=>a+b,0)]; })],[22,...months.map(()=>11),9]);
+  add('Activities',[['Ref No.','Activity','Site','Status','Date','L1 vendor','L1 value (INR)'],...c.f.map(i=>[formatRef(i.refNo),i.name,i.site,i.status,i.date,i.l1,i.value])],[12,38,18,12,12,26,18]);
+  XLSX.writeFile(wb,'Activity_Report_'+localDateStr()+'.xlsx');
+}
+function exportReportPDF(c){
+  const {jsPDF}=window.jspdf; const doc=new jsPDF({orientation:'landscape',unit:'pt',format:'a4'}); const W=doc.internal.pageSize.getWidth(), H=doc.internal.pageSize.getHeight(), m=30;
+  doc.setFont('helvetica','bold'); doc.setFontSize(17); doc.setTextColor(12,35,64); doc.text('ACTIVITY STATUS REPORT',m,34); doc.setDrawColor(12,35,64); doc.setLineWidth(1); doc.line(m,42,W-m,42);
+  doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor(80,90,105);
+  doc.text('Site: '+c.site+'   |   Period: '+(c.from?ML(c.from):'start')+' to '+(c.to?ML(c.to):'latest')+'   |   Generated: '+new Date().toLocaleDateString(),m,58);
+  const head=k=>[[k,'Total','Pending','In Progress','Approval Phase','Completed','Completion %','Completed value']];
+  const body=(a,lab)=>[...repRows(a,lab),repTot(a)].map(r=>[...r.slice(0,7),formatINRPdf(r[7])]);
+  const tbl=(a,lab,k,y)=>doc.autoTable({startY:y,margin:{left:m,right:m,bottom:40},head:head(k),body:body(a,lab),theme:'grid',styles:{fontSize:8.5,cellPadding:4,lineColor:[210,216,224],lineWidth:.5},headStyles:{fillColor:[12,35,64],textColor:255},columnStyles:{1:{halign:'center'},2:{halign:'center'},3:{halign:'center'},4:{halign:'center'},5:{halign:'center'},6:{halign:'center'},7:{halign:'right'}},didParseCell:d=>{ if(d.section==='body'&&d.row.index===a.length){ d.cell.styles.fontStyle='bold'; d.cell.styles.fillColor=[230,237,246]; } }});
+  drawPdfChart(doc,c.byMonth,ML,m,84,W-2*m,170,'Activities by month'); tbl(c.byMonth,ML,'Month',270);
+  doc.addPage(); drawPdfChart(doc,c.bySite,x=>x,m,50,W-2*m,170,'Activities by site'); tbl(c.bySite,x=>x,'Site',236);
+  doc.addPage(); doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(12,35,64); doc.text('Activity list',m,40);
+  doc.autoTable({startY:50,margin:{left:m,right:m,bottom:40},head:[['Ref No.','Activity','Site','Status','Date','L1 vendor','L1 value']],body:c.f.map(i=>[formatRef(i.refNo),i.name,i.site,i.status,i.date,i.l1,formatINRPdf(i.value)]),theme:'grid',styles:{fontSize:8,cellPadding:3.5,lineColor:[210,216,224],lineWidth:.5},headStyles:{fillColor:[12,35,64],textColor:255},columnStyles:{6:{halign:'right'}}});
+  const n=doc.getNumberOfPages(); for(let i=1;i<=n;i++){ doc.setPage(i); doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(120,130,145); doc.text('Activity Status Report',m,H-14); doc.text('Page '+i+' of '+n,W-m,H-14,{align:'right'}); }
+  doc.save('Activity_Report_'+localDateStr()+'.pdf');
+}
+
+function Reports({comparisons,onBack}){
+  const [site,setSite]=useState('All'); const [from,setFrom]=useState(''); const [to,setTo]=useState('');
+  const sites=useMemo(()=>[...new Set([...siteList(comparisons),...(comparisons.some(c=>!(c.project&&c.project.site))?['Unassigned']:[])])].sort(),[comparisons]);
+  const items=useMemo(()=>comparisons.map(c=>{
+    const pr=c.project||{}, st=pr.status||'Pending'; const dt=(st==='Completed'&&pr.completedOn)||pr.comparisonDate||'';
+    const o=exportOrder(c.vendors.map(v=>computeVendorResult(v,c.boqLines,c.rates))); const l1=o[0], ok=l1&&l1.rank==='L1';
+    return {refNo:c.refNo,name:pr.activityName||'-',site:pr.site||'Unassigned',status:st,date:dt,month:dt.slice(0,7)||'No date',l1:ok?l1.vendor.name:'-',value:ok?l1.grandTotal:0};
+  }),[comparisons]);
+  const f=items.filter(i=>(site==='All'||i.site===site)&&(!from||i.month>=from)&&(!to||i.month<=to));
+  const group=key=>{ const m={}; f.forEach(i=>{ const k=i[key]; m[k]=m[k]||{key:k,Pending:0,'In Progress':0,'Approval Phase':0,Completed:0,total:0,value:0}; m[k][i.status]=(m[k][i.status]||0)+1; m[k].total++; if(i.status==='Completed') m[k].value+=i.value; }); return Object.values(m).sort((a,b)=>a.key<b.key?-1:1); };
+  const byMonth=group('month'), bySite=group('site'); const ctx={byMonth,bySite,f,site,from,to};
+  const cnt=s=>f.filter(i=>i.status===s).length;
+  const tableOf=(a,lab,k)=><div className="table-fit-wrap"><table className="widescreen-table"><thead><tr><th>{k}</th><th style={{textAlign:'center'}}>Total</th><th style={{textAlign:'center'}}>Pending</th><th style={{textAlign:'center'}}>In progress</th><th style={{textAlign:'center'}}>Approval phase</th><th style={{textAlign:'center'}}>Completed</th><th style={{textAlign:'center'}}>Completion %</th><th style={{textAlign:'right'}}>Completed value</th></tr></thead><tbody>
+    {[...repRows(a,lab),repTot(a)].map((r,i,arr)=><tr key={i} style={i===arr.length-1?{fontWeight:700}:null}>{r.map((v,j)=><td key={j} className={j?'num':''} style={{textAlign:j===0?'left':j===7?'right':'center'}}>{j===7?formatINR(v):v}</td>)}</tr>)}
+  </tbody></table></div>;
+  return <div className="container" style={{paddingTop:20,paddingBottom:48}}>
+    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:12,marginBottom:16}}>
+      <div style={{display:'flex',alignItems:'center',gap:14}}><Btn onClick={onBack}>&larr; Dashboard</Btn><div><h1 style={{fontSize:24}}>Activity reports</h1><p className="small" style={{marginTop:4}}>Month-wise and site-wise status of all comparisons. Completed activities count in the month they were marked Completed.</p></div></div>
+      <div style={{display:'flex',gap:8,flexWrap:'wrap'}}><Btn onClick={()=>window.print()}>Print</Btn><Btn variant="primary" onClick={()=>exportReportXlsx(ctx)}>Export Excel</Btn><Btn variant="accent" onClick={()=>exportReportPDF(ctx)}>Export PDF</Btn></div>
+    </div>
+    <div className="card" style={{marginBottom:16}}><div className="grid grid-3">
+      <label className="field">Site<select value={site} onChange={e=>setSite(e.target.value)}><option value="All">All sites</option>{sites.map(x=><option key={x}>{x}</option>)}</select></label>
+      <label className="field">From month<input type="month" value={from} onChange={e=>setFrom(e.target.value)}/></label>
+      <label className="field">To month<input type="month" value={to} onChange={e=>setTo(e.target.value)}/></label>
+    </div></div>
+    <div id="print-area">
+      <div className="grid" style={{gridTemplateColumns:'repeat(auto-fit,minmax(170px,1fr))',marginBottom:16}}>
+        <div className="stat"><div className="pill">Total activities</div><div className="val">{f.length}</div></div>
+        <div className="stat s-pending"><div className="pill">Pending</div><div className="val">{cnt('Pending')}</div></div>
+        <div className="stat s-progress"><div className="pill">In progress</div><div className="val">{cnt('In Progress')}</div></div>
+        <div className="stat s-approval"><div className="pill">Approval phase</div><div className="val">{cnt('Approval Phase')}</div></div>
+        <div className="stat s-done"><div className="pill">Completed</div><div className="val">{cnt('Completed')}</div></div>
+        <div className="stat"><div className="pill">Completion rate</div><div className="val">{f.length?Math.round(cnt('Completed')/f.length*100):0}%</div></div>
+      </div>
+      <div className="card" style={{marginBottom:16}}><h2 style={{fontSize:17}}>Activities by month</h2><StatusChart data={byMonth} label={ML}/><div style={{marginTop:12}}>{tableOf(byMonth,ML,'Month')}</div></div>
+      <div className="card" style={{marginBottom:16}}><h2 style={{fontSize:17}}>Activities by site</h2><StatusChart data={bySite} label={x=>x}/><div style={{marginTop:12}}>{tableOf(bySite,x=>x,'Site')}</div></div>
+      <div className="card"><h2 style={{fontSize:17}}>Activity list</h2><div className="table-fit-wrap"><table className="widescreen-table"><thead><tr><th className="col-compact">Ref No.</th><th>Activity</th><th>Site</th><th className="col-compact">Status</th><th className="col-compact">Date</th><th>L1 vendor</th><th style={{textAlign:'right'}}>L1 value</th></tr></thead><tbody>
+        {f.length===0?<tr><td colSpan="7" className="small">No activities match the selected filters.</td></tr>:f.map(i=><tr key={i.refNo}><td className="num col-compact">{formatRef(i.refNo)}</td><td className="col-wrap">{i.name}</td><td className="col-wrap">{i.site}</td><td className="col-compact"><StatusChip s={i.status}/></td><td className="col-compact">{i.date||'-'}</td><td className="col-wrap">{i.l1}</td><td className="num col-num">{i.value?formatINR(i.value):'-'}</td></tr>)}
+      </tbody></table></div></div>
+    </div>
+  </div>;
+}
+
+/* ---------------- Justification + documents ---------------- */
+const JUST_CATS=['Single source / proprietary item','Urgent requirement','Limited vendors available in the market','Existing contract / rate agreement','Specialised or OEM-only service','Other'];
+function getDocKey(c){ return c.docKey || ('ref_'+c.refNo); }
+function quoteStats(c){
+  const n=c.vendors.length;
+  const quoted=c.vendors.filter(v=>c.boqLines.some(l=>{const r=c.rates[rateKey(v.id,l.id)]; return r!==undefined&&r!==null;})).length;
+  const eff=quoted>0?quoted:n;
+  return {n,quoted,eff,limited:eff<=2};
+}
+function justText(j){ if(!j||!j.text||!j.text.trim()) return ''; return (j.category?j.category+' - ':'')+j.text.trim(); }
+const fmtSize=b=>b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+const extOf=n=>((n.split('.').pop()||'')+'').toLowerCase();
+
+let _db=null;
+function dbOpen(){ return _db||(_db=new Promise((res,rej)=>{ const r=indexedDB.open('vcc_docs_v1',1); r.onupgradeneeded=()=>{ r.result.createObjectStore('docs',{keyPath:'id'}).createIndex('key','key'); }; r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); })); }
+function dbTx(mode,fn){ return dbOpen().then(db=>new Promise((res,rej)=>{ const t=db.transaction('docs',mode); const req=fn(t.objectStore('docs')); t.oncomplete=()=>res(req?req.result:undefined); t.onerror=()=>rej(t.error); })); }
+const dbList=key=>dbTx('readonly',s=>s.index('key').getAll(key)).then(a=>(a||[]).sort((x,y)=>(x.ord||x.added)-(y.ord||y.added)));
+const dbPut=d=>dbTx('readwrite',s=>s.put(d));
+const dbDel=id=>dbTx('readwrite',s=>s.delete(id));
+const dbCounts=()=>dbTx('readonly',s=>s.getAll()).then(a=>{ const m={}; (a||[]).forEach(d=>m[d.key]=(m[d.key]||0)+1); return m; });
+
+async function imgToPng(blob){
+  const bmp=await createImageBitmap(blob); const c=document.createElement('canvas'); c.width=bmp.width; c.height=bmp.height;
+  const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(bmp,0,0);
+  const b=await new Promise(r=>c.toBlob(r,'image/png')); return new Uint8Array(await b.arrayBuffer());
+}
+async function mergeDocs(comp, docs, inclSheet){
+  const {PDFDocument,StandardFonts,rgb}=PDFLib; const {jsPDF}=window.jspdf;
+  const A=t=>String(t).replace(/[^\x20-\x7E]/g,'?');
+  const refText=comp.refNo?formatRef(comp.refNo):'Draft';
+  const parts=[]; const skipped=[];
+  if(inclSheet){
+    const ordered=exportOrder(comp.vendors.map(v=>computeVendorResult(v,comp.boqLines,comp.rates)));
+    const r=buildPDF(comp.project,comp.refNo,comp.boqLines,ordered,comp.justification,quoteStats(comp));
+    parts.push({label:'Cost comparison sheet'+(justText(comp.justification)?' (with justification)':''),pdf:await PDFDocument.load(r.doc.output('arraybuffer'))});
+  }
+  for(const d of docs){
+    const ext=extOf(d.name); const buf=await d.blob.arrayBuffer();
+    try{
+      let pdf;
+      if(ext==='pdf'||d.type==='application/pdf'){ pdf=await PDFDocument.load(buf,{ignoreEncryption:true}); }
+      else if(/^image\//.test(d.type)||['jpg','jpeg','png','webp','gif','bmp'].includes(ext)){
+        pdf=await PDFDocument.create();
+        const isJpg=ext==='jpg'||ext==='jpeg'||d.type==='image/jpeg', isPng=ext==='png'||d.type==='image/png';
+        const img=isJpg?await pdf.embedJpg(buf):await pdf.embedPng(isPng?buf:await imgToPng(d.blob));
+        const W=img.width>img.height?842:595, H=img.width>img.height?595:842, m=30;
+        const k=Math.min((W-2*m)/img.width,(H-2*m)/img.height,1);
+        pdf.addPage([W,H]).drawImage(img,{x:(W-img.width*k)/2,y:(H-img.height*k)/2,width:img.width*k,height:img.height*k});
+      } else if(['xlsx','xls','xlsm','csv'].includes(ext)){
+        const wb=XLSX.read(buf,{type:'array'}); const jd=new jsPDF({orientation:'landscape',unit:'pt',format:'a4'}); let first=true;
+        wb.SheetNames.forEach(sn=>{
+          const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:'',raw:false}).filter(r=>r.some(c=>String(c).trim()!==''));
+          if(!first) jd.addPage(); first=false;
+          jd.setFont('helvetica','bold'); jd.setFontSize(11); jd.setTextColor(12,35,64); jd.text(A(d.name+'  |  Sheet: '+sn),30,30);
+          if(!rows.length){ jd.setFont('helvetica','normal'); jd.setFontSize(9); jd.text('(empty sheet)',30,48); return; }
+          const nc=Math.max(...rows.map(r=>r.length)); const norm=rows.map(r=>Array.from({length:nc},(_,i)=>String(r[i]??'')));
+          jd.autoTable({startY:40,head:[norm[0]],body:norm.slice(1),theme:'grid',styles:{fontSize:nc>10?6:7.5,cellPadding:2.5,overflow:'linebreak'},headStyles:{fillColor:[12,35,64]},margin:{left:30,right:30,bottom:40}});
+        });
+        pdf=await PDFDocument.load(jd.output('arraybuffer'));
+      } else throw new Error('format cannot be converted');
+      parts.push({label:d.name,pdf});
+    }catch(e){
+      skipped.push(d.name);
+      const p=await PDFDocument.create(); const f=await p.embedFont(StandardFonts.Helvetica); const pg=p.addPage([595,842]);
+      pg.drawText(A('Document not merged: '+d.name),{x:40,y:780,size:13,font:f,color:rgb(.6,.1,.1)});
+      pg.drawText('This file format cannot be converted to PDF in the browser. Attach the original file separately.',{x:40,y:758,size:9,font:f});
+      parts.push({label:d.name+' (placeholder - not merged)',pdf:p});
+    }
+  }
+  const out=await PDFDocument.create(); const f=await out.embedFont(StandardFonts.Helvetica), fb=await out.embedFont(StandardFonts.HelveticaBold);
+  const per=30, coverN=Math.max(1,Math.ceil(parts.length/per)); let start=coverN+1;
+  parts.forEach(p=>{ p.start=start; start+=p.pdf.getPageCount(); });
+  for(let c=0;c<coverN;c++){
+    const pg=out.addPage([595,842]);
+    pg.drawRectangle({x:0,y:762,width:595,height:80,color:rgb(.047,.137,.251)});
+    pg.drawText('DOCUMENT PACKAGE',{x:30,y:806,size:20,font:fb,color:rgb(1,1,1)});
+    pg.drawText(A(refText+'  |  '+(comp.project.activityName||'Untitled activity')),{x:30,y:782,size:10,font:f,color:rgb(.66,.75,.84)});
+    let y=735;
+    if(c===0){
+      [['Comparison date',comp.project.comparisonDate||'-'],['Prepared by',comp.project.preparedBy||'-'],['Department',comp.project.department||'-'],['Status',comp.project.status||'Pending']].forEach(([k,v])=>{
+        pg.drawText(k+':',{x:30,y,size:9,font:fb}); pg.drawText(A(v),{x:130,y,size:9,font:f}); y-=15; });
+      y-=10;
+    }
+    pg.drawRectangle({x:30,y:y-4,width:535,height:18,color:rgb(.9,.93,.96)});
+    pg.drawText('No.',{x:36,y:y+1,size:9,font:fb}); pg.drawText('Document',{x:70,y:y+1,size:9,font:fb}); pg.drawText('Starts on page',{x:470,y:y+1,size:9,font:fb}); y-=20;
+    parts.slice(c*per,(c+1)*per).forEach((p,i)=>{
+      pg.drawText(String(c*per+i+1),{x:36,y,size:9,font:f}); pg.drawText(A(p.label).slice(0,80),{x:70,y,size:9,font:f}); pg.drawText(String(p.start),{x:500,y,size:9,font:f}); y-=17; });
+  }
+  for(const p of parts){ const pgs=await out.copyPages(p.pdf,p.pdf.getPageIndices()); pgs.forEach(x=>out.addPage(x)); }
+  const all=out.getPages();
+  all.forEach((pg,i)=>pg.drawText(A(refText+'  |  Page '+(i+1)+' of '+all.length),{x:30,y:12,size:7,font:f,color:rgb(.45,.5,.58)}));
+  return {bytes:await out.save(),skipped};
+}
+
+function DocManager({comp}){
+  const key=getDocKey(comp);
+  const [docs,setDocs]=useState([]); const [busy,setBusy]=useState(false); const [msg,setMsg]=useState(null); const [sheet,setSheet]=useState(true); const [over,setOver]=useState(false);
+  const reload=()=>dbList(key).then(setDocs).catch(e=>setMsg({err:true,t:'Document storage is unavailable in this browser: '+(e&&e.message||e)}));
+  useEffect(()=>{ reload(); },[key]);
+  const add=async(files)=>{
+    try{ let n=0; for(const f of Array.from(files)) await dbPut({id:uid('d'),key,name:f.name,type:f.type,size:f.size,added:Date.now(),ord:Date.now()+(n++),blob:f}); setMsg(null); }
+    catch(e){ setMsg({err:true,t:'Upload failed: '+(e&&e.message||e)}); }
+    reload();
+  };
+  const del=async d=>{ await dbDel(d.id); reload(); };
+  const move=async(i,dir)=>{ const j=i+dir; if(j<0||j>=docs.length) return; const a=docs[i],b=docs[j]; const ao=a.ord||a.added, bo=b.ord||b.added; await dbPut({...a,ord:bo}); await dbPut({...b,ord:ao}); reload(); };
+  const merge=async()=>{
+    if(!docs.length&&!sheet){ setMsg({err:true,t:'Nothing to merge - upload documents or include the cost comparison sheet.'}); return; }
+    setBusy(true); setMsg(null);
+    try{
+      const r=await mergeDocs(comp,docs,sheet);
+      downloadBlob(new Blob([r.bytes],{type:'application/pdf'}),'Merged_Documents_'+(comp.refNo?formatRef(comp.refNo):'Draft')+'.pdf');
+      setMsg({t:'Merged PDF downloaded.'+(r.skipped.length?' Could not convert (placeholder page added): '+r.skipped.join(', ')+'.':'')});
+    }catch(e){ console.error(e); setMsg({err:true,t:'Merge failed: '+(e&&e.message||e)}); }
+    setBusy(false);
+  };
+  return <div>
+    <div className={'dz'+(over?' over':'')} onDragOver={e=>{e.preventDefault();setOver(true);}} onDragLeave={()=>setOver(false)} onDrop={e=>{e.preventDefault();setOver(false);add(e.dataTransfer.files);}}>
+      Drag &amp; drop files here, or <label className="btn" style={{cursor:'pointer',margin:'0 4px'}}>Browse files<input type="file" multiple style={{display:'none'}} onChange={e=>{ const f=e.target.files; if(f&&f.length) add(f); e.target.value=''; }}/></label>
+      <div className="small" style={{marginTop:6}}>Any format accepted (PDF, images, Excel / CSV, Word, e-mail...). PDF, images and Excel / CSV are merged into the combined PDF.</div>
+    </div>
+    {docs.length>0 && <div className="table-fit-wrap" style={{marginTop:12}}><table className="widescreen-table"><thead><tr><th className="col-center">#</th><th>File</th><th className="col-center">Type</th><th className="col-compact">Size</th><th className="col-compact">Added</th><th className="col-center">Action</th></tr></thead><tbody>
+      {docs.map((d,i)=><tr key={d.id}><td className="num col-center">{i+1}</td><td className="col-wrap" style={{wordBreak:'break-all'}}>{d.name}</td><td className="col-center"><span className={'ext '+extOf(d.name)}>{extOf(d.name).toUpperCase()||'FILE'}</span></td><td className="num col-compact">{fmtSize(d.size)}</td><td className="col-compact">{new Date(d.added).toLocaleDateString()}</td>
+        <td className="col-center"><div className="dash-actions"><Btn onClick={()=>move(i,-1)} disabled={i===0} title="Move up in merged file">&#9650;</Btn><Btn onClick={()=>move(i,1)} disabled={i===docs.length-1} title="Move down in merged file">&#9660;</Btn><Btn onClick={()=>downloadBlob(d.blob,d.name)}>Download</Btn><Btn variant="danger" onClick={()=>del(d)}>Remove</Btn></div></td></tr>)}
+    </tbody></table></div>}
+    <div style={{display:'flex',gap:12,alignItems:'center',flexWrap:'wrap',marginTop:14}}>
+      <label style={{fontSize:13,display:'flex',gap:6,alignItems:'center'}}><input type="checkbox" checked={sheet} onChange={e=>setSheet(e.target.checked)}/> Include cost comparison sheet &amp; justification as first section</label>
+      <Btn variant="accent" onClick={merge} disabled={busy}>{busy?'Merging...':'Merge & extract as one PDF ('+docs.length+' file'+(docs.length===1?'':'s')+')'}</Btn>
+    </div>
+    {msg && <div className={msg.err?'err-box':'warn-box'} style={{marginTop:10}}>{msg.t}</div>}
+    <p className="small" style={{marginTop:8}}>Files are stored in this browser (not in Save/backup files). The merged PDF has a cover index and page numbers; order follows the list above.</p>
+  </div>;
+}
+function DocModal({comp,onClose}){
+  if(!comp) return null;
+  return <div className="modal-bg" onClick={onClose}><div className="card" style={{maxWidth:960,width:'100%',maxHeight:'90vh',overflow:'auto'}} onClick={e=>e.stopPropagation()}>
+    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:12}}>
+      <div><h2 style={{fontSize:17}}>Documents - {formatRef(comp.refNo)}</h2><div className="small">{comp.project.activityName||'Untitled activity'}</div></div>
+      <Btn onClick={onClose}>Close</Btn></div>
+    <DocManager comp={comp}/></div></div>;
+}
+function JustificationCard({comp,onChange}){
+  const st=quoteStats(comp); const j={category:'',text:'',...(comp.justification||{})};
+  const missing=st.limited&&!j.text.trim();
+  return <div className="card" style={missing?{borderColor:'#e0a830',borderWidth:2}:null}>
+    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:8}}>
+      <h2 style={{fontSize:17,border:0,padding:0,margin:0}}>Justification for limited quotations</h2>
+      <span className={'status '+(st.limited?'st-pending':'st-done')}><i/>{st.limited?'Mandatory':'Optional'}</span>
+    </div>
+    <p className="small" style={{margin:'6px 0 12px'}}>{st.quoted} of {st.n} vendor quotation(s) received. {st.limited?'With only 1 or 2 quotations, a justification is required and is published in the Preview, PDF, Excel and ZIP exports.':'With 3 or more quotations a justification is optional; if entered it is still shown in the exports.'}</p>
+    <div className="grid grid-2" style={{gridTemplateColumns:'260px 1fr',alignItems:'start'}}>
+      <label className="field">Reason category
+        <select value={j.category} onChange={e=>onChange({...j,category:e.target.value})}><option value="">Select reason...</option>{JUST_CATS.map(c=><option key={c}>{c}</option>)}</select>
+      </label>
+      <label className="field">Justification / remarks
+        <textarea className="ta" value={j.text} placeholder="State why the comparison is proceeding with fewer than three quotations, and why the selected vendor is recommended (technical suitability, price benchmark, urgency, approvals)..." onChange={e=>onChange({...j,text:e.target.value})}/>
+      </label>
+    </div>
+    {missing && <p className="warn-box" style={{marginTop:10}}>Please enter the justification before exporting.</p>}
+  </div>;
+}
+
 /* ---------------- Dashboard ---------------- */
-function Dashboard({comparisons,lastRef,onNew,onOpen,onDuplicate,onDelete,onStatus,onRestore,cloudOn}){
-  const [filter,setFilter]=useState('All'); const [q,setQ]=useState(''); const [showBk,setShowBk]=useState(false); const [busy,setBusy]=useState(false); const [cbk,setCbk]=useState(null);
-  const rows=useMemo(()=>[...comparisons].sort((a,b)=>b.refNo-a.refNo).map(c=>{
+function Dashboard({comparisons,lastRef,onSite,onDate,onReports,onNew,onOpen,onDuplicate,onDelete,onStatus,onRestore}){
+  const [savedMsg,setSavedMsg]=useState(null); const [saving,setSaving]=useState(false);
+  const saveAll=async()=>{
+    setSaving(true);
+    try{
+      _MEM.comps=comparisons;
+      if(_MEM.ok) await kvSet('comps',comparisons); else localStorage.setItem(LS_COMPARISONS,JSON.stringify(comparisons));
+      pushBackup(comparisons,'Save all'); saveLastRef(lastRef); saveSites(siteList(comparisons));
+      setSavedMsg({ok:true,t:'All data saved - '+comparisons.length+' comparison(s) at '+new Date().toLocaleTimeString()});
+    }catch(e){ setSavedMsg({ok:false,t:'Save failed: '+(e&&e.message||e)+'. Please download a full backup.'}); }
+    setSaving(false);
+  };
+  const [site,setSite]=useState('All'); const [siteTick,setSiteTick]=useState(0); const [showSites,setShowSites]=useState(false); const [newSite,setNewSite]=useState('');
+  const allSites=useMemo(()=>siteList(comparisons),[comparisons,siteTick]);
+  const addSite=()=>{ const v=newSite.trim(); if(!v) return; saveSites([...new Set([...loadSites(),v])].sort()); setNewSite(''); setSiteTick(t=>t+1); };
+  const removeSite=x=>{ saveSites(loadSites().filter(y=>y!==x)); setSiteTick(t=>t+1); if(site===x) setSite('All'); };
+  const [docFor,setDocFor]=useState(null); const [counts,setCounts]=useState({}); useEffect(()=>{ dbCounts().then(setCounts).catch(()=>{}); },[comparisons,docFor]);
+  const [filter,setFilter]=useState('All'); const [q,setQ]=useState(''); const [showBk,setShowBk]=useState(false); const [busy,setBusy]=useState(false);
+
+  // Sort automatically by comparisonDate descending (future dates at top, then today, then older dates).
+  // Ties on the same date fall back to newest refNo first.
+  const rows=useMemo(()=>[...comparisons].sort((a,b)=>{
+    const da = (a.project && a.project.comparisonDate) || '';
+    const db = (b.project && b.project.comparisonDate) || '';
+    if(da !== db) return db.localeCompare(da);
+    return b.refNo - a.refNo;
+  }).map(c=>{
     const ordered=exportOrder(c.vendors.map(v=>computeVendorResult(v,c.boqLines,c.rates)));
     const l1=ordered[0], ok=l1&&l1.rank==='L1';
     return {...c,status:(c.project&&c.project.status)||'Pending',l1Name:ok?l1.vendor.name:'\u2014',grandTotal:ok?l1.grandTotal:null,nLines:c.boqLines.length,nVendors:c.vendors.length};
   }),[comparisons]);
-  const count=st=>rows.filter(r=>r.status===st).length;
-  const shown=rows.filter(r=>(filter==='All'||r.status===filter)&&(!q.trim()||(r.project.activityName+' '+formatRef(r.refNo)+' '+r.l1Name).toLowerCase().includes(q.trim().toLowerCase())));
-  const pct=n=>rows.length?(n/rows.length*100):0;
+
+  const inSite=r=>site==='All'||r.project.site===site;
+  const count=st=>rows.filter(r=>r.status===st&&inSite(r)).length; const nAll=rows.filter(inSite).length;
+  const shown=rows.filter(r=>inSite(r)&&(filter==='All'||r.status===filter)&&(!q.trim()||(r.project.activityName+' '+formatRef(r.refNo)+' '+r.l1Name).toLowerCase().includes(q.trim().toLowerCase())));
+  const pct=n=>nAll?(n/nAll*100):0;
   const backups=useMemo(()=>loadBackups(),[comparisons,showBk]);
-  const doDownload=async()=>{ setBusy(true); try{ const bk=await buildBackup(comparisons,lastRef); downloadBlob(new Blob([JSON.stringify(bk)],{type:'application/json'}),'VCC_Backup_'+new Date().toISOString().slice(0,10)+'.json'); }catch(e){ alert('Backup failed: '+e.message); } setBusy(false); };
+  const doDownload=async()=>{ setBusy(true); try{ const bk=await buildBackup(comparisons,lastRef); downloadBlob(new Blob([JSON.stringify(bk)],{type:'application/json'}),'VCC_Backup_'+localDateStr()+'.json'); }catch(e){ alert('Backup failed: '+e.message); } setBusy(false); };
   const doFile=async(f)=>{ try{ const bk=JSON.parse(await f.text()); if(!bk||!Array.isArray(bk.comparisons)) throw new Error('not a Vendor Cost Comparison backup'); onRestore(bk.comparisons,bk.lastRef,bk.files,'the backup file '+f.name); }catch(e){ alert('Could not read the backup: '+e.message); } };
-  return <div className="container" style={{paddingTop:24,paddingBottom:48}}>
-    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:12,marginBottom:18}}>
-      <div><h1 style={{fontSize:24}}>Activity dashboard</h1><p className="small" style={{marginTop:4}}>Track every comparison from pending to completed.</p></div>
-      <div style={{display:'flex',gap:8,flexWrap:'wrap'}}><Btn onClick={()=>setShowBk(!showBk)}>Backup &amp; restore</Btn><Btn variant="accent" onClick={onNew}>+ New comparison</Btn></div>
+  return <div className="container" style={{paddingTop:20,paddingBottom:48}}>
+    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:12,marginBottom:16}}>
+      <div><h1 style={{fontSize:24}}>Activity dashboard</h1><p className="small" style={{marginTop:4}}>Track every comparison from pending to completed. Sorted automatically with future &amp; latest dates at the top.</p></div>
+      <div style={{display:'flex',gap:8,flexWrap:'wrap'}}><Btn onClick={()=>setShowSites(!showSites)}>Sites / locations</Btn><Btn onClick={onReports}>Reports &amp; graphs</Btn><Btn onClick={()=>setShowBk(!showBk)}>Backup &amp; restore</Btn><Btn variant="primary" onClick={saveAll} disabled={saving}>{saving?'Saving...':'Save all data'}</Btn><Btn variant="accent" onClick={onNew}>+ New comparison</Btn></div>
     </div>
+    {savedMsg && <div className={savedMsg.ok?'warn-box':'err-box'} style={savedMsg.ok?{marginBottom:14,background:'#e3f8ee',borderColor:'#86d9b5',color:'#17713f'}:{marginBottom:14}}>{savedMsg.t}</div>}
     <div className="grid" style={{gridTemplateColumns:'repeat(auto-fit,minmax(170px,1fr))',marginBottom:14}}>
-      <div className="stat"><div className="pill">Total activities</div><div className="val">{rows.length}</div></div>
+      <div className="stat"><div className="pill">Total activities</div><div className="val">{nAll}</div></div>
       <div className="stat s-pending"><div className="pill">Pending</div><div className="val">{count('Pending')}</div></div>
       <div className="stat s-progress"><div className="pill">In progress</div><div className="val">{count('In Progress')}</div></div>
+      <div className="stat s-approval"><div className="pill">Approval phase</div><div className="val">{count('Approval Phase')}</div></div>
       <div className="stat s-done"><div className="pill">Completed</div><div className="val">{count('Completed')}</div></div>
       <div className="stat"><div className="pill">Next ref. no.</div><div className="val" style={{fontSize:20}}>{formatRef(lastRef+1)}</div></div>
     </div>
-    {rows.length>0 && <div className="progress" style={{marginBottom:18}} title="Completed / In progress / Pending">
-      <div style={{width:pct(count('Completed'))+'%',background:'#2c9a5f'}}/><div style={{width:pct(count('In Progress'))+'%',background:'#2f6fd0'}}/><div style={{width:pct(count('Pending'))+'%',background:'#e0a830'}}/></div>}
+    {rows.length>0 && <div className="progress" style={{marginBottom:16}} title="Completed / Approval phase / In progress / Pending">
+      <div style={{width:pct(count('Completed'))+'%',background:'#2c9a5f'}}/><div style={{width:pct(count('Approval Phase'))+'%',background:'#8b5cf6'}}/><div style={{width:pct(count('In Progress'))+'%',background:'#2f6fd0'}}/><div style={{width:pct(count('Pending'))+'%',background:'#e0a830'}}/></div>}
 
-    {showBk && <div className="card" style={{marginBottom:18}}>
+    {showSites && <div className="card" style={{marginBottom:16}}>
+      <h2 style={{fontSize:16}}>Site locations</h2>
+      <p className="small" style={{margin:'4px 0 10px'}}>Add the sites you work at. They appear in the site dropdown of every comparison and in the filters and reports.</p>
+      <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:12}}>
+        <input className="search" placeholder="New site name, e.g. Gurugram Campus" value={newSite} onChange={e=>setNewSite(e.target.value)} onKeyDown={e=>{ if(e.key==='Enter') addSite(); }}/>
+        <Btn variant="accent" onClick={addSite}>+ Add site</Btn>
+      </div>
+      <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+        {allSites.length===0?<span className="small">No sites added yet.</span>:allSites.map(x=><span key={x} className="chip on" style={{display:'inline-flex',alignItems:'center',gap:8,cursor:'default'}}>{x}{loadSites().includes(x)&&<button type="button" title="Remove from list" onClick={()=>removeSite(x)} style={{background:'none',border:0,color:'#fff',cursor:'pointer',fontSize:14,lineHeight:1,padding:0}}>&times;</button>}</span>)}
+      </div>
+    </div>}
+
+    {showBk && <div className="card" style={{marginBottom:16}}>
       <h2 style={{fontSize:16}}>Backup &amp; restore</h2>
       <p className="small" style={{margin:'4px 0 10px'}}>Every save also keeps an automatic snapshot (last 12). Download a backup file regularly and keep a copy outside this browser.</p>
       <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:12}}>
@@ -408,41 +861,52 @@ function Dashboard({comparisons,lastRef,onNew,onOpen,onDuplicate,onDelete,onStat
         <label className="btn" style={{cursor:'pointer',margin:0}}>Restore from file<input type="file" accept=".json" style={{display:'none'}} onChange={e=>{ const f=e.target.files[0]; e.target.value=''; if(f) doFile(f); }}/></label>
       </div>
       {backups.length===0?<p className="small">No automatic snapshots yet - they appear after your first save.</p>:
-      <table><thead><tr><th>Snapshot time</th><th>Trigger</th><th>Comparisons</th><th>Action</th></tr></thead><tbody>
-        {backups.map(bk=><tr key={bk.ts}><td>{new Date(bk.ts).toLocaleString()}</td><td>{bk.reason}</td><td className="num">{bk.count}</td><td><Btn onClick={()=>onRestore(bk.data,0,null,'the snapshot from '+new Date(bk.ts).toLocaleString())}>Restore</Btn></td></tr>)}
-      </tbody></table>}
-      {cloudOn && <div style={{marginTop:16}}>
-        <h3 style={{fontSize:14,marginBottom:6}}>Google Drive backups</h3>
-        <Btn onClick={async()=>{ try{ await cloudEnsureToken(); setCbk(await cloudListBackups()); }catch(e){ alert('Could not reach Google Drive: '+e.message); } }}>Show Drive backups</Btn>
-        {cbk && (cbk.length===0?<p className="small" style={{marginTop:8}}>No Drive backups yet - one is created each day you save.</p>:
-          <table style={{marginTop:8}}><thead><tr><th>Backup</th><th>Action</th></tr></thead><tbody>{cbk.map(f=><tr key={f.id}><td>{f.name.replace('vcc-backup-','').replace('.json','')}</td><td><Btn onClick={async()=>{ try{ const d=await (await drive('/drive/v3/files/'+f.id+'?alt=media')).json(); onRestore(d.comparisons,d.lastRef,null,'the Drive backup of '+f.name.replace('vcc-backup-','').replace('.json','')); }catch(e){ alert('Restore failed: '+e.message); } }}>Restore</Btn></td></tr>)}</tbody></table>)}
-      </div>}
+      <div className="table-fit-wrap"><table className="widescreen-table"><thead><tr><th>Snapshot time</th><th>Trigger</th><th className="col-center">Comparisons</th><th className="col-center">Action</th></tr></thead><tbody>
+        {backups.map(bk=><tr key={bk.ts}><td>{new Date(bk.ts).toLocaleString()}</td><td className="col-wrap">{bk.reason}</td><td className="num col-center">{bk.count}</td><td className="col-center"><Btn onClick={()=>onRestore(bk.data,0,null,'the snapshot from '+new Date(bk.ts).toLocaleString())}>Restore</Btn></td></tr>)}
+      </tbody></table></div>}
     </div>}
 
     <div className="card">
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:10,marginBottom:12}}>
         <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
-          {['All',...STATUSES].map(f=><button key={f} type="button" className={'chip'+(filter===f?' on':'')} onClick={()=>setFilter(f)}>{f} ({f==='All'?rows.length:count(f)})</button>)}
+          {['All',...STATUSES].map(f=><button key={f} type="button" className={'chip'+(filter===f?' on':'')} onClick={()=>setFilter(f)}>{f} ({f==='All'?nAll:count(f)})</button>)}
         </div>
-        <input className="search" placeholder="Search activity, ref no. or vendor" value={q} onChange={e=>setQ(e.target.value)}/>
+        <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+          <select className="search" style={{minWidth:150}} value={site} onChange={e=>setSite(e.target.value)} title="Filter by site location"><option value="All">All sites</option>{allSites.map(x=><option key={x}>{x}</option>)}</select>
+          <input className="search" placeholder="Search activity, ref no. or vendor" value={q} onChange={e=>setQ(e.target.value)}/>
+        </div>
       </div>
       {rows.length===0 ? <p className="small">No comparisons yet. Choose "+ New comparison" to start, or load the sample data inside the editor.</p> :
        shown.length===0 ? <p className="small">No activities match this filter.</p> : (
-        <div style={{overflowX:'auto'}}>
-        <table>
-          <thead><tr><th>Reference No.</th><th>Activity</th><th>Status</th><th>Date</th><th>Lines</th><th>Vendors</th><th>L1 vendor</th><th style={{textAlign:'right'}}>Grand total</th><th>Action</th></tr></thead>
+        <div className="table-fit-wrap">
+        <table className="widescreen-table">
+          <thead><tr><th className="col-compact">Ref No.</th><th>Activity</th><th className="col-compact">Site</th><th className="col-compact">Status</th><th className="col-compact">Date</th><th className="col-center">Lines</th><th className="col-center">Vendors</th><th>L1 vendor</th><th style={{textAlign:'right'}}>Grand total</th><th className="col-center">Action</th></tr></thead>
           <tbody>
             {shown.map(r=>(
               <tr key={r.refNo} className={ROW_CLS[r.status]}>
-                <td className="num">{formatRef(r.refNo)}</td>
-                <td>{r.project.activityName || '\u2014'}</td>
-                <td><select className={'status-select '+STATUS_CLS[r.status]} value={r.status} onChange={e=>onStatus(r.refNo,e.target.value)}>{STATUSES.map(st=><option key={st}>{st}</option>)}</select></td>
-                <td>{r.project.comparisonDate || '\u2014'}</td>
-                <td className="num">{r.nLines}</td><td className="num">{r.nVendors}</td>
-                <td>{r.l1Name}</td>
-                <td className="num" style={{textAlign:'right'}}>{r.grandTotal!==null?formatINR(r.grandTotal):'\u2014'}</td>
-                <td style={{whiteSpace:'nowrap'}}>
-                  <Btn onClick={()=>onOpen(r.refNo)}>Open</Btn>{' '}<Btn onClick={()=>onDuplicate(r.refNo)}>Duplicate</Btn>{' '}<Btn variant="danger" onClick={()=>onDelete(r.refNo)}>Delete</Btn>
+                <td className="num col-compact">{formatRef(r.refNo)}</td>
+                <td className="col-wrap">{r.project.activityName || '\u2014'}</td>
+                <td className="col-compact"><select className="dash-site-select" value={r.project.site||''} onChange={e=>onSite(r.refNo,e.target.value)} title="Choose site for this activity"><option value="">\u2014 Site \u2014</option>{allSites.map(x=><option key={x}>{x}</option>)}</select></td>
+                <td className="col-compact"><select className={'status-select '+STATUS_CLS[r.status]} value={r.status} onChange={e=>onStatus(r.refNo,e.target.value)}>{STATUSES.map(st=><option key={st}>{st}</option>)}</select></td>
+                <td className="col-compact">
+                  <input
+                    type="date"
+                    className="num dash-date-input"
+                    value={r.project.comparisonDate||''}
+                    onChange={e=>onDate(r.refNo,e.target.value)}
+                    title="Change activity date (list re-sorts automatically)"
+                  />
+                </td>
+                <td className="num col-center">{r.nLines}</td><td className="num col-center">{r.nVendors}</td>
+                <td className="col-wrap">{r.l1Name}</td>
+                <td className="num col-num">{r.grandTotal!==null?formatINR(r.grandTotal):'\u2014'}</td>
+                <td className="col-center">
+                  <div className="dash-actions">
+                    <Btn onClick={()=>onOpen(r.refNo)}>Open</Btn>
+                    <Btn onClick={()=>setDocFor(r.refNo)}>Docs{counts[getDocKey(r)]?' ('+counts[getDocKey(r)]+')':''}</Btn>
+                    <Btn onClick={()=>onDuplicate(r.refNo)}>Copy</Btn>
+                    <Btn variant="danger" onClick={()=>onDelete(r.refNo)}>Del</Btn>
+                  </div>
                 </td>
               </tr>
             ))}
@@ -451,6 +915,7 @@ function Dashboard({comparisons,lastRef,onNew,onOpen,onDuplicate,onDelete,onStat
         </div>
       )}
     </div>
+    {docFor!==null && <DocModal comp={comparisons.find(c=>c.refNo===docFor)} onClose={()=>setDocFor(null)}/>}
   </div>;
 }
 
@@ -463,7 +928,6 @@ function VendorCards({vendors,onChange,rankByVendorId,quotations,onQuotationUplo
   const updateField=(id,key,val)=> onChange(vendors.map(v=>{
     if(v.id!==id) return v;
     if(key==='name'){
-      // Only re-default the fee if the user hasn't manually set one for this vendor yet.
       if(!v.feeManual) return {...v, name:val, feePercent: isCBRE(val) ? CBRE_FEE_PCT : 0};
       return {...v, name:val};
     }
@@ -481,13 +945,13 @@ function VendorCards({vendors,onChange,rankByVendorId,quotations,onQuotationUplo
     <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',flexWrap:'wrap',gap:12,marginBottom:4}}>
       <div>
         <h2 style={{fontSize:17}}>Vendor details</h2>
-        <p className="small" style={{marginTop:4,maxWidth:640}}>Management fee defaults to 3% when a vendor name contains <b>CBRE</b> and 0% otherwise - but it's editable for every vendor. Once you change it manually, the app keeps your value even if you edit the vendor name. Uploaded quotations stay attached to their vendor (and follow it if its L-rank changes) for this browser session, but aren't stored by Save/Load — re-attach them after reopening a comparison.</p>
+        <p className="small" style={{marginTop:4,maxWidth:820}}>Management fee defaults to 3% when a vendor name contains <b>CBRE</b> and 0% otherwise - but it's editable for every vendor. Once you change it manually, the app keeps your value even if you edit the vendor name. Uploaded quotations stay attached to their vendor (and follow it if its L-rank changes) for this browser session, but aren't stored by Save/Load — re-attach them after reopening a comparison.</p>
       </div>
       <div className="field" style={{minWidth:140}}>Number of vendors
         <div className="stepper"><Btn onClick={()=>onVendorCountChange(vendors.length-1)} disabled={vendors.length<=1}>&minus;</Btn><span className="n num">{vendors.length}</span><Btn onClick={()=>onVendorCountChange(vendors.length+1)}>+</Btn><Btn onClick={()=>onVendorCountChange(vendors.length+5)}>+5</Btn></div>
       </div>
     </div>
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill, minmax(240px, 1fr))',gap:16,marginTop:10}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill, minmax(230px, 1fr))',gap:14,marginTop:10}}>
       {vendors.map((v,idx)=>{
         const rank = rankByVendorId[v.id];
         const cbre = isCBRE(v.name);
@@ -520,14 +984,14 @@ function VendorCards({vendors,onChange,rankByVendorId,quotations,onQuotationUplo
                   <a href={q.url} target="_blank" rel="noopener noreferrer" style={{fontSize:12,color:'#111c2c',textDecoration:'underline',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',maxWidth:130}} title={q.name}>📎 {q.name}</a>
                   <label className="btn" style={{padding:'3px 8px',fontSize:11,cursor:'pointer',margin:0}}>
                     Replace
-                    <input type="file" style={{display:'none'}} accept=".pdf,.xlsx,.xls,.msg,.eml,.jpg,.jpeg,.png" onChange={e=>e.target.files[0] && onQuotationUpload(v.id, e.target.files[0])}/>
+                    <input type="file" style={{display:'none'}} onChange={e=>e.target.files[0] && onQuotationUpload(v.id, e.target.files[0])}/>
                   </label>
                   <button type="button" className="btn danger" style={{padding:'3px 8px',fontSize:11}} onClick={()=>onQuotationRemove(v.id)}>Remove</button>
                 </div>
               ) : (
                 <label className="btn" style={{padding:'6px 10px',fontSize:12,cursor:'pointer',display:'inline-block',marginTop:3}}>
                   Upload from Device
-                  <input type="file" style={{display:'none'}} accept=".pdf,.xlsx,.xls,.msg,.eml,.jpg,.jpeg,.png" onChange={e=>e.target.files[0] && onQuotationUpload(v.id, e.target.files[0])}/>
+                  <input type="file" style={{display:'none'}} onChange={e=>e.target.files[0] && onQuotationUpload(v.id, e.target.files[0])}/>
                 </label>
               )}
             </label>
@@ -542,7 +1006,14 @@ function VendorCards({vendors,onChange,rankByVendorId,quotations,onQuotationUplo
 const UOMS=['Nos','Mtr','Sqft','Sqm','Job','Kg','Ltr','Set','Lot','Hour','Day','Month'];
 
 function BOQTable({boqLines,vendors,rates,onLines,onRates}){
-  const atMax = boqLines.length>=MAX_LINES;
+  const [bulkN,setBulkN]=useState(20); const [paste,setPaste]=useState(null);
+  const importPaste=()=>{
+    const rows=paste.split(/\r?\n/).filter(r=>r.trim());
+    const base=(boqLines.length===1&&!boqLines[0].description.trim())?[]:boqLines;
+    const add=rows.map((r,i)=>{ const c=r.split(r.includes('\t')?'\t':','); const q=parseFloat(c[2]), g=parseFloat(c[3]);
+      return {id:uid('boq'),sno:base.length+i+1,description:(c[0]||'').trim(),uom:(c[1]||'').trim(),qty:Number.isFinite(q)?q:null,gstPercent:Number.isFinite(g)?g:DEFAULT_GST}; });
+    if(add.length) onLines([...base,...add]); setPaste(null);
+  };
   const updateLine=(id,patch)=> onLines(boqLines.map(l=>l.id===id?{...l,...patch}:l));
   const addLine=(n=1)=>{ onLines([...boqLines,...Array.from({length:n},(_,i)=>({id:uid('boq'),sno:boqLines.length+1+i,description:'',uom:'',qty:null,gstPercent:18}))]); };
   const deleteLine=(id)=>{ const rem=boqLines.filter(l=>l.id!==id).map((l,i)=>({...l,sno:i+1})); onLines(rem.length?rem:boqLines); };
@@ -558,30 +1029,39 @@ function BOQTable({boqLines,vendors,rates,onLines,onRates}){
         <p className="small" style={{marginTop:4}}>Amount is calculated automatically. Leave a rate blank if a vendor hasn't quoted that item.</p>
       </div>
       <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
-        <Btn variant="primary" onClick={()=>addLine(1)}>+ Add BOQ line</Btn><Btn onClick={()=>addLine(5)}>+ Add 5 lines</Btn><Btn onClick={()=>addLine(10)}>+ Add 10 lines</Btn>
+        <Btn variant="primary" onClick={()=>addLine(1)}>+ Add BOQ line</Btn>
+        <span style={{display:'inline-flex',gap:4,alignItems:'center'}}><input type="number" min="1" value={bulkN} onChange={e=>setBulkN(e.target.value)} className="num" style={{width:64,padding:'6px 8px',border:'1px solid #c7cfda',borderRadius:6}}/><Btn onClick={()=>addLine(Math.max(1,Math.floor(safeNum(bulkN))||1))}>+ Add lines</Btn></span>
+        <Btn onClick={()=>setPaste('')}>Paste from Excel</Btn>
       </div>
     </div>
-    {atMax && <p className="warn-box" style={{marginBottom:10}}>Maximum 20 BOQ lines allowed.</p>}
-    <div style={{overflowX:'auto'}}>
-    <table style={{minWidth:1000}}>
+    {paste!==null && <div style={{marginBottom:12}}>
+      <p className="small" style={{marginBottom:6}}>Paste rows copied from Excel (any number of rows). Columns: <b>Description, UOM, Qty, GST %</b> (GST optional).</p>
+      <textarea className="ta" rows={6} value={paste} onChange={e=>setPaste(e.target.value)} placeholder={"LED light\tNos\t10\t18\nCable laying\tMtr\t50\t18"}/>
+      <div style={{display:'flex',gap:8,marginTop:8}}><Btn variant="primary" onClick={importPaste}>Import lines</Btn><Btn onClick={()=>setPaste(null)}>Cancel</Btn></div></div>}
+    <div className="table-fit-wrap">
+    <table className="widescreen-table boq-table">
       <thead><tr>
-        <th style={{textAlign:'center'}}>S.No.</th><th>Item description</th><th>UOM</th><th style={{textAlign:'right'}}>Qty</th><th style={{textAlign:'right'}}>GST %</th>
-        {vendors.map((v,i)=><th key={v.id} style={{textAlign:'right'}}>{v.name.trim()||('Vendor '+(i+1))} rate</th>)}
-        <th style={{textAlign:'center'}}>Action</th>
+        <th className="col-center" style={{width:44}}>S.No.</th>
+        <th style={{minWidth:180}}>Item description</th>
+        <th className="col-center" style={{width:68}}>UOM</th>
+        <th className="col-num" style={{width:74}}>Qty</th>
+        <th className="col-num" style={{width:64}}>GST %</th>
+        {vendors.map((v,i)=><th key={v.id} className="col-wrap" style={{textAlign:'right',minWidth:88}}>{v.name.trim()||('Vendor '+(i+1))} rate</th>)}
+        <th className="col-center" style={{width:66}}>Action</th>
       </tr></thead>
       <tbody>
         {boqLines.map(line=>(
           <tr key={line.id}>
-            <td className="num" style={{textAlign:'center'}}>{line.sno}</td>
-            <td><input value={line.description} placeholder="Please enter an item description" onChange={e=>updateLine(line.id,{description:e.target.value})}/></td>
-            <td><input list="uoms" value={line.uom} placeholder="UOM" onChange={e=>updateLine(line.id,{uom:e.target.value})}/></td>
-            <td><input type="number" min="0" className="num" style={{textAlign:'right'}} value={line.qty??''} placeholder="Qty" onChange={e=>updateLine(line.id,{qty:e.target.value===''?null:safeNum(e.target.value)})}/></td>
-            <td><input type="number" min="0" max="100" className="num" style={{textAlign:'right'}} value={line.gstPercent} onChange={e=>updateLine(line.id,{gstPercent:safeNum(e.target.value)})}/></td>
+            <td className="num col-center">{line.sno}</td>
+            <td><input value={line.description} placeholder="Enter item description" onChange={e=>updateLine(line.id,{description:e.target.value})}/></td>
+            <td className="col-center"><input className="inp-uom" list="uoms" value={line.uom} placeholder="UOM" onChange={e=>updateLine(line.id,{uom:e.target.value})}/></td>
+            <td className="col-num"><input type="number" min="0" className="num inp-qty" value={line.qty??''} placeholder="Qty" onChange={e=>updateLine(line.id,{qty:e.target.value===''?null:safeNum(e.target.value)})}/></td>
+            <td className="col-num"><input type="number" min="0" max="100" className="num inp-gst" value={line.gstPercent} onChange={e=>updateLine(line.id,{gstPercent:safeNum(e.target.value)})}/></td>
             {vendors.map(v=>{
               const val = rates[rateKey(v.id,line.id)];
-              return <td key={v.id}><input type="number" min="0" className="num" style={{textAlign:'right'}} value={val??''} placeholder="Not quoted" onChange={e=>setRate(v.id,line.id,e.target.value)}/></td>;
+              return <td key={v.id}><input type="number" min="0" className="num inp-rate" value={val??''} placeholder="Not quoted" onChange={e=>setRate(v.id,line.id,e.target.value)}/></td>;
             })}
-            <td style={{textAlign:'center'}}><Btn variant="danger" disabled={boqLines.length===1} onClick={()=>deleteLine(line.id)}>Delete</Btn></td>
+            <td className="col-center"><Btn variant="danger" disabled={boqLines.length===1} onClick={()=>deleteLine(line.id)} style={{padding:'4px 8px',fontSize:11.5}}>Delete</Btn></td>
           </tr>
         ))}
       </tbody>
@@ -610,7 +1090,7 @@ function CostSummaryCards({ordered}){
   return <div className="card">
     <h2 style={{fontSize:17,marginBottom:4}}>Live cost summary</h2>
     <p className="small" style={{marginBottom:14}}>Recalculates instantly as quantities, rates, GST or vendor names change.</p>
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill, minmax(240px, 1fr))',gap:16}}>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill, minmax(230px, 1fr))',gap:14}}>
       {ordered.map(r=>(
         <div key={r.vendor.id} className={"vendor-card "+rankColorClass(r.rank)}>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start'}}>
@@ -640,9 +1120,10 @@ function Row({label,val}){
 }
 
 /* ---------------- Comparison preview (also used for Print) ---------------- */
-function ComparisonPreview({project,refNo,boqLines,ordered}){
-  const topN = ordered; // all vendors, in current rank order - dynamic count
+function ComparisonPreview({project,refNo,boqLines,ordered,just,st}){
+  const topN = ordered;
   const l1 = topN.find(r=>r.rank==='L1');
+  const jt = justText(just); const showJ = !!(st&&st.limited) || !!jt;
   return <div className="card" id="print-area">
     <div style={{borderBottom:'2px solid var(--ink)',paddingBottom:10,marginBottom:14}}>
       <div className="pill">Cost comparison</div>
@@ -651,6 +1132,7 @@ function ComparisonPreview({project,refNo,boqLines,ordered}){
         <span>Reference: {refNo?formatRef(refNo):'Not yet saved'}</span>
         <span>Date: {project.comparisonDate||'—'}</span>
         <span>Prepared by: {project.preparedBy||'—'}</span>
+        <span>Site: {project.site||'—'}</span>
         <span>Department: {project.department||'—'}</span>
       </div>
     </div>
@@ -665,59 +1147,61 @@ function ComparisonPreview({project,refNo,boqLines,ordered}){
       ))}
     </div>
 
-    <div style={{overflowX:'auto'}}>
-    <table style={{minWidth:Math.max(900, 300+topN.length*160)}}>
+    <div className="table-fit-wrap">
+    <table className="widescreen-table preview-table">
       <thead>
         <tr>
-          <th rowSpan="2" style={{textAlign:'center'}}>S.No.</th>
-          <th rowSpan="2">Item description</th>
-          <th rowSpan="2" style={{textAlign:'center'}}>UOM</th>
-          <th rowSpan="2" style={{textAlign:'right'}}>Qty</th>
-          <th rowSpan="2" style={{textAlign:'right'}}>GST %</th>
-          {topN.map(r=><th key={r.vendor.id} colSpan="2" style={{textAlign:'center'}} className={"rank-"+rankColorClass(r.rank)}>{r.rank==='NR'?'NR':r.rank} — {r.vendor.name.trim()||'—'}</th>)}
+          <th rowSpan="2" className="col-center" style={{width:42}}>S.No.</th>
+          <th rowSpan="2" style={{minWidth:150}}>Item description</th>
+          <th rowSpan="2" className="col-center" style={{width:50}}>UOM</th>
+          <th rowSpan="2" className="col-num" style={{width:48}}>Qty</th>
+          <th rowSpan="2" className="col-num" style={{width:52}}>GST %</th>
+          {topN.map(r=><th key={r.vendor.id} colSpan="2" className={"col-wrap rank-"+rankColorClass(r.rank)} style={{textAlign:'center'}}>{r.rank==='NR'?'NR':r.rank} — {r.vendor.name.trim()||'—'}</th>)}
+          {showJ && <th rowSpan="2" style={{textAlign:'center'}}>Justification</th>}
         </tr>
-        <tr>{topN.map(r=><React.Fragment key={r.vendor.id}><th style={{textAlign:'right'}}>Rate</th><th style={{textAlign:'right'}}>Amount</th></React.Fragment>)}</tr>
+        <tr>{topN.map(r=><React.Fragment key={r.vendor.id}><th className="col-num">Rate</th><th className="col-num">Amount</th></React.Fragment>)}</tr>
       </thead>
       <tbody>
         {boqLines.map((line,i)=>(
           <tr key={line.id}>
-            <td style={{textAlign:'center'}}>{line.sno}</td>
-            <td>{line.description||'—'}</td>
-            <td style={{textAlign:'center'}}>{line.uom||'—'}</td>
-            <td className="num" style={{textAlign:'right'}}>{line.qty??'—'}</td>
-            <td className="num" style={{textAlign:'right'}}>{line.gstPercent}%</td>
+            <td className="col-center">{line.sno}</td>
+            <td className="col-wrap">{line.description||'—'}</td>
+            <td className="col-center">{line.uom||'—'}</td>
+            <td className="num col-num">{line.qty??'—'}</td>
+            <td className="num col-num">{line.gstPercent}%</td>
             {topN.map(r=>{
               const lr=r.lines.find(l=>l.lineId===line.id);
               return <React.Fragment key={r.vendor.id}>
-                <td className="num" style={{textAlign:'right'}}>{lr&&lr.rate!==null?formatINR(lr.rate):'—'}</td>
-                <td className="num" style={{textAlign:'right'}}>{lr&&lr.amount!==null?formatINR(lr.amount):'Not Quoted'}</td>
+                <td className="num col-num">{lr&&lr.rate!==null?formatINR(lr.rate):'—'}</td>
+                <td className="num col-num">{lr&&lr.amount!==null?formatINR(lr.amount):'Not Quoted'}</td>
               </React.Fragment>;
             })}
+            {showJ && i===0 && <td rowSpan={boqLines.length} className="just-col" style={jt?null:{color:'#a33',fontWeight:700}}>{jt||'JUSTIFICATION REQUIRED - not yet provided'}</td>}
           </tr>
         ))}
       </tbody>
       <tfoot>
         <tr style={{background:'#f6f7f9'}}>
           <td colSpan="5" style={{textAlign:'right',fontWeight:700}}>Sub-Total</td>
-          {topN.map(r=><td key={r.vendor.id} colSpan="2" className="num" style={{textAlign:'right'}}>{formatINR(r.basicSubtotal)}</td>)}
+          {topN.map(r=><td key={r.vendor.id} colSpan="2" className="num col-num">{formatINR(r.basicSubtotal)}</td>)}
         </tr>
         <tr style={{background:'#f6f7f9'}}>
           <td colSpan="5" style={{textAlign:'right',fontWeight:700}}>Management Fee %</td>
-          {topN.map(r=><td key={r.vendor.id} colSpan="2" className="num" style={{textAlign:'right'}}>{r.managementFeePercent}%</td>)}
+          {topN.map(r=><td key={r.vendor.id} colSpan="2" className="num col-num">{r.managementFeePercent}%</td>)}
         </tr>
         <tr style={{background:'#f6f7f9'}}>
           <td colSpan="5" style={{textAlign:'right',fontWeight:700}}>Management Fee Amount</td>
-          {topN.map(r=><td key={r.vendor.id} colSpan="2" className="num" style={{textAlign:'right'}}>{formatINR(r.managementFee)}</td>)}
+          {topN.map(r=><td key={r.vendor.id} colSpan="2" className="num col-num">{formatINR(r.managementFee)}</td>)}
         </tr>
         {[['Taxable Amount',r=>r.taxableAmount],['GST',r=>r.gstAmount]].map(([label,get])=>(
           <tr key={label} style={{background:'#f6f7f9'}}>
             <td colSpan="5" style={{textAlign:'right',fontWeight:700}}>{label}</td>
-            {topN.map(r=><td key={r.vendor.id} colSpan="2" className="num" style={{textAlign:'right'}}>{formatINR(get(r))}</td>)}
+            {topN.map(r=><td key={r.vendor.id} colSpan="2" className="num col-num">{formatINR(get(r))}</td>)}
           </tr>
         ))}
         <tr style={{background:'var(--ink)',color:'#fff'}}>
           <td colSpan="5" style={{textAlign:'right',fontWeight:700}}>Grand Total</td>
-          {topN.map(r=><td key={r.vendor.id} colSpan="2" className="num" style={{textAlign:'right',fontWeight:700}}>{formatINR(r.grandTotal)}</td>)}
+          {topN.map(r=><td key={r.vendor.id} colSpan="2" className="num col-num" style={{fontWeight:700}}>{formatINR(r.grandTotal)}</td>)}
         </tr>
       </tfoot>
     </table>
@@ -726,10 +1210,10 @@ function ComparisonPreview({project,refNo,boqLines,ordered}){
     <div style={{marginTop:20}}>
       <h3 style={{fontSize:15}}>Selected vendor — L1 commercial information</h3>
       {l1 ? (
-        <table style={{marginTop:8,maxWidth:520}}><tbody>
+        <table className="widescreen-table" style={{marginTop:8,maxWidth:560}}><tbody>
           {[['Vendor name',l1.vendor.name],['Vendor code',l1.vendor.code],['Delivery timeline',l1.vendor.deliveryTimeline],
             ['Payment terms',l1.vendor.paymentTerms],['Quotation validity',l1.vendor.quotationValidity],['Warranty details',l1.vendor.warranty]].map(([label,val])=>(
-            <tr key={label}><td style={{fontWeight:600,width:180}}>{label}</td><td>{val||'—'}</td></tr>
+            <tr key={label}><td style={{fontWeight:600,width:180}}>{label}</td><td className="col-wrap">{val||'—'}</td></tr>
           ))}
         </tbody></table>
       ) : <p className="small">No vendor is currently selected as L1.</p>}
@@ -737,11 +1221,11 @@ function ComparisonPreview({project,refNo,boqLines,ordered}){
         <summary className="small" style={{cursor:'pointer'}}>Audit reference: other vendors' commercial details</summary>
         <div className="grid grid-2" style={{marginTop:10}}>
           {topN.filter(r=>r.rank!=='L1').map(r=>(
-            <table key={r.vendor.id}><tbody>
+            <table key={r.vendor.id} className="widescreen-table"><tbody>
               <tr><th colSpan="2">{r.rank==='NR'?'Not ranked':r.rank} — {r.vendor.name||'—'}</th></tr>
               {[['Vendor code',r.vendor.code],['Delivery timeline',r.vendor.deliveryTimeline],['Payment terms',r.vendor.paymentTerms],
                 ['Quotation validity',r.vendor.quotationValidity],['Warranty details',r.vendor.warranty]].map(([label,val])=>(
-                <tr key={label}><td style={{fontWeight:600,width:160}}>{label}</td><td>{val||'—'}</td></tr>
+                <tr key={label}><td style={{fontWeight:600,width:160}}>{label}</td><td className="col-wrap">{val||'—'}</td></tr>
               ))}
             </tbody></table>
           ))}
@@ -751,9 +1235,9 @@ function ComparisonPreview({project,refNo,boqLines,ordered}){
   </div>;
 }
 
-/* ---------------- PDF export (redesigned) ---------------- */
-function exportPDF(project, refNo, boqLines, ordered){
-  const topN = ordered; // all vendors, dynamic count
+/* ---------------- PDF export ---------------- */
+function buildPDF(project, refNo, boqLines, ordered, just, st){
+  const topN = ordered;
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({orientation:'landscape',unit:'pt',format:'a4'});
   const pageW = doc.internal.pageSize.getWidth();
@@ -790,21 +1274,20 @@ function exportPDF(project, refNo, boqLines, ordered){
       ['Comparison Reference No.', refText],
       ['Comparison Date', project.comparisonDate || '-'],
       ['Prepared By', project.preparedBy || '-'],
+      ['Site', project.site || '-'],
     ];
     let mx = margin, my = 56;
-    meta.forEach(([label,val],i)=>{
+    meta.forEach(([label,val])=>{
       doc.setFont('helvetica','bold'); doc.setTextColor(17,28,44);
       doc.text(label+':', mx, my);
       doc.setFont('helvetica','normal'); doc.setTextColor(80,90,105);
       doc.text(String(val), mx, my+12);
-      mx += (pageW - margin*2)/4;
+      mx += (pageW - margin*2)/5;
     });
     return 82;
   }
 
   function drawVendorSummary(y){
-    // Wraps to additional rows once vendors no longer fit comfortably in one row
-    // (roughly 6 per row at this page width) - keeps each box legible at higher vendor counts.
     const perRow = Math.max(1, Math.min(topN.length, Math.floor((pageW-margin*2+10)/130)));
     const gap=10, w=(pageW-margin*2-gap*(perRow-1))/perRow;
     const boxH = 38, rowGap = 8;
@@ -834,7 +1317,6 @@ function exportPDF(project, refNo, boqLines, ordered){
   let y = drawHeader();
   y = drawVendorSummary(y);
 
-  // BOQ table
   const head = [
     [
       {content:'S.No.',rowSpan:2,styles:{halign:'center',valign:'middle'}},
@@ -923,7 +1405,21 @@ function exportPDF(project, refNo, boqLines, ordered){
     doc.text('No vendor currently qualifies as the selected vendor (L1).', margin, afterY+16);
   }
 
-  // footer on every page
+  const jt = justText(just);
+  if((st&&st.limited) || jt){
+    if(afterY > pageH-120){ doc.addPage(); afterY = 40; }
+    doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(17,28,44);
+    doc.text('JUSTIFICATION'+(st&&st.limited?' - LIMITED QUOTATIONS ('+st.eff+' RECEIVED)':''), margin, afterY);
+    const jl = doc.splitTextToSize(jt || 'Justification required - not yet provided.', pageW-margin*2-20);
+    let i=0, y0=afterY+8;
+    while(i<jl.length){
+      const fit=Math.max(1,Math.floor((pageH-60-y0-16)/12)); const chunk=jl.slice(i,i+fit);
+      doc.setFillColor(255,247,224); doc.setDrawColor(228,198,84); doc.roundedRect(margin,y0,pageW-margin*2,chunk.length*12+14,4,4,'FD');
+      doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor(60,50,20); doc.text(chunk,margin+10,y0+16);
+      i+=fit; if(i<jl.length){ doc.addPage(); y0=40; }
+    }
+  }
+
   const pageCount = doc.getNumberOfPages();
   for(let i=1;i<=pageCount;i++){
     doc.setPage(i);
@@ -934,13 +1430,14 @@ function exportPDF(project, refNo, boqLines, ordered){
     doc.text('Page '+i+' of '+pageCount, pageW-margin, pageH-14, {align:'right'});
   }
 
-  const dateStr = (project.comparisonDate||new Date().toISOString().slice(0,10)).replace(/-/g,'');
+  const dateStr = (project.comparisonDate||localDateStr()).replace(/-/g,'');
   const slug = (project.activityName||'Comparison').replace(/[^a-z0-9]+/gi,'_').replace(/^_+|_+$/g,'');
-  doc.save('Cost_Comparison_'+slug+'_'+dateStr+'.pdf');
+  return {doc, filename:'Cost_Comparison_'+slug+'_'+dateStr+'.pdf'};
 }
+function exportPDF(project, refNo, boqLines, ordered, just, st){ const r=buildPDF(project, refNo, boqLines, ordered, just, st); r.doc.save(r.filename); }
 
-/* ---------------- Excel export (formula-driven, via xlsx-populate) ---------------- */
-function colLetter(n){ // 1-indexed -> 'A','B',...
+/* ---------------- Excel export ---------------- */
+function colLetter(n){
   let s=''; while(n>0){ const m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=Math.floor((n-1)/26); } return s;
 }
 function clampWidth(w){ return Math.max(6, Math.min(50, w)); }
@@ -956,7 +1453,6 @@ const XL_SLATE={bg:'E6E9EF',text:'3C4A5E',line:'A9B4C4'};
 const XL_BROWN={bg:'F0E3D5',text:'7A4A1E',line:'CBA36E'};
 const XL_INDIGO={bg:'E1E4FB',text:'33368A',line:'A3A8E6'};
 const XL_GREY={bg:'F6F7F9',text:'505A69',line:'D2D8E0'};
-const XL_INK={bg:'111C2C',text:'FFFFFF',line:'111C2C'};
 const XL_PALETTE={L1:XL_GREEN,L2:XL_YELLOW,L3:XL_AMBER,L4:XL_BLUE,L5:XL_PURPLE,L6:XL_TEAL,L7:XL_ROSE,L8:XL_SLATE,L9:XL_BROWN,L10:XL_INDIGO,NR:XL_GREY};
 function xlColorFor(rank){ return XL_PALETTE[rankColorClass(rank)] || XL_GREY; }
 
@@ -965,7 +1461,8 @@ const PCT_FMT = '0%';
 
 async function buildCostComparisonWorkbook(project, refNo, boqLines, ordered, quotationFiles, opts){
   const forZip = !!(opts && opts.forZip);
-  const topN = ordered; // all vendors, dynamic count (not capped at 3)
+  const jt = (opts&&opts.just) ? justText(opts.just) : ''; const showJ = !!(opts&&opts.st&&opts.st.limited) || !!jt;
+  const topN = ordered;
   const refText = refNo?formatRef(refNo):'Not yet saved';
   const l1 = topN.find(r=>r.rank==='L1');
 
@@ -973,19 +1470,15 @@ async function buildCostComparisonWorkbook(project, refNo, boqLines, ordered, qu
   const sheet = workbook.sheet(0);
   sheet.name('Cost Comparison');
 
-  const TOTAL_COLS = 5 + topN.length*2; // S.No, Description, UOM, Qty, GST%, then (Rate, Amount) per vendor - dynamic count
+  const JC = 6 + topN.length*2; const TOTAL_COLS = 5 + topN.length*2 + (showJ?1:0);
 
   const cell = (r,c)=> sheet.cell(r,c);
   const merge = (r1,c1,r2,c2)=> sheet.range(r1,c1,r2,c2).merged(true);
   const THIN='9AA5B4', MED='111C2C';
-  // Vendor blocks are 2 cols each, starting at column 6. Dynamic for any vendor count.
-  const blockStarts = [1, ...topN.map((_,vi)=>6+vi*2)];
-  const blockEnds = [5, ...topN.map((_,vi)=>7+vi*2)];
+  const blockStarts = [1, ...topN.map((_,vi)=>6+vi*2), ...(showJ?[JC]:[])];
+  const blockEnds = [5, ...topN.map((_,vi)=>7+vi*2), ...(showJ?[JC]:[])];
   const isBlockStart = (c)=> blockStarts.includes(c);
   const isBlockEnd = (c)=> blockEnds.includes(c);
-  // Always writes the full 4-side border object in one call per cell (never a partial
-  // side-only object), so a later call can't silently wipe sides an earlier call set -
-  // xlsx-populate treats `style('border', obj)` as replacing the whole border, not merging.
   const applyGridBorders = (r1,c1,r2,c2)=>{
     for(let r=r1;r<=r2;r++){
       for(let c=c1;c<=c2;c++){
@@ -1001,12 +1494,11 @@ async function buildCostComparisonWorkbook(project, refNo, boqLines, ordered, qu
 
   let row = 1;
 
-  // ---- Title & header meta ----
   cell(row,1).value('COST COMPARISON').style({bold:true,fontSize:16,fontColor:'FFFFFF',fill:'111C2C',verticalAlignment:'center'});
   merge(row,1,row,TOTAL_COLS); sheet.row(row).height(26); row++;
 
   const metaRows=[['Reference No.:',refText],['Activity:',project.activityName||'-'],['Selected Vendor (L1):',l1?(l1.vendor.name||'-'):'-'],
-    ['Comparison Date:',project.comparisonDate||'-'],['Prepared By:',project.preparedBy||'-'],['Status:',project.status||'Pending']];
+    ['Comparison Date:',project.comparisonDate||'-'],['Prepared By:',project.preparedBy||'-'],['Site:',project.site||'-'],['Status:',project.status||'Pending']];
   metaRows.forEach(([label,val])=>{
     cell(row,1).value(label).style({bold:true});
     cell(row,2).value(val);
@@ -1018,7 +1510,6 @@ async function buildCostComparisonWorkbook(project, refNo, boqLines, ordered, qu
   cell(row,1).value(project.activityName || '-').style({bold:true,fontSize:12,wrapText:true});
   merge(row,1,row,TOTAL_COLS); row++;
 
-  // ---- BOQ two-row header ----
   const headerRow1 = row, headerRow2 = row+1;
   const baseHeaders=['S.No.','Item Description','UOM','Qty','GST %'];
   baseHeaders.forEach((h,i)=>{
@@ -1027,7 +1518,7 @@ async function buildCostComparisonWorkbook(project, refNo, boqLines, ordered, qu
     merge(headerRow1,c,headerRow2,c);
   });
   topN.forEach((r,vi)=>{
-    const startCol = 6 + vi*2; // F,H,J
+    const startCol = 6 + vi*2;
     const colr = xlColorFor(r.rank);
     const label = (r.rank==='NR'?'NR':r.rank)+' - '+(r.vendor.name.trim()||'-');
     cell(headerRow1,startCol).value(label).style({bold:true,fill:colr.bg,fontColor:colr.text,horizontalAlignment:'center',verticalAlignment:'center',wrapText:true,border:true});
@@ -1036,9 +1527,9 @@ async function buildCostComparisonWorkbook(project, refNo, boqLines, ordered, qu
       cell(headerRow2,startCol+j).value(sub).style({bold:true,fill:colr.bg,fontColor:colr.text,horizontalAlignment:'center',verticalAlignment:'center',border:true});
     });
   });
+  if(showJ){ cell(headerRow1,JC).value('Justification').style({bold:true,fill:'FFF3D6',fontColor:'7A5A06',horizontalAlignment:'center',verticalAlignment:'center',wrapText:true,border:true}); merge(headerRow1,JC,headerRow2,JC); }
   row = headerRow2+1;
 
-  // ---- Data rows (with live formulas) ----
   const dataStart = row;
   boqLines.forEach(line=>{
     const r = row;
@@ -1058,9 +1549,9 @@ async function buildCostComparisonWorkbook(project, refNo, boqLines, ordered, qu
     row++;
   });
   const dataEnd = row-1;
-  row++; // spacer
+  if(showJ){ cell(dataStart,JC).value(jt||'JUSTIFICATION REQUIRED - not yet provided').style({wrapText:true,verticalAlignment:'top',fontColor:jt?'1F2937':'B91C1C',fill:'FFF8E6'}); merge(dataStart,JC,dataEnd,JC); }
+  row++;
 
-  // ---- Cost summary ----
   cell(row,1).value('Cost Summary').style({bold:true,fontSize:12});
   merge(row,1,row,TOTAL_COLS); row++;
 
@@ -1094,11 +1585,9 @@ async function buildCostComparisonWorkbook(project, refNo, boqLines, ordered, qu
   topN.forEach((r,vi)=>{
     const startCol=6+vi*2;
     const c = cell(row,startCol);
-    // Fee is now freely editable per vendor (not locked to CBRE) - always reflect the
-    // vendor's actual final percentage, whatever it was set to.
     c.value(r.managementFeePercent/100).style({numberFormat:PCT_FMT,horizontalAlignment:'right',fill:xlColorFor(r.rank).bg});
     merge(row,startCol,row,startCol+1);
-    try{ c.dataValidation({type:'decimal',operator:'greaterThanOrEqual',formula1:'0',allowBlank:true,error:'Enter a percentage of 0 or more.'}); }catch(e){ /* validation is a convenience only - value above is still correct either way */ }
+    try{ c.dataValidation({type:'decimal',operator:'greaterThanOrEqual',formula1:'0',allowBlank:true,error:'Enter a percentage of 0 or more.'}); }catch(e){}
   });
   row++;
 
@@ -1127,11 +1616,7 @@ async function buildCostComparisonWorkbook(project, refNo, boqLines, ordered, qu
   topN.forEach((r,vi)=>{
     const startCol=6+vi*2;
     const E=colLetter(5);
-    // A plain reference to the first BOQ line's GST% cell - not a multi-cell array
-    // formula - so it behaves identically whether there's 1 line or 20. BOQ items
-    // share one configured GST rate in the common case; if lines do carry different
-    // rates, this shows the first line's rate as the comparison-level reference rate.
-    cell(row,startCol).formula('$'+E+'$'+dataStart).style({numberFormat:PCT_FMT,horizontalAlignment:'right',fill:xlColorFor(r.rank).bg});
+    const Ga=colLetter(startCol+1); cell(row,startCol).formula('IFERROR(SUMPRODUCT('+Ga+dataStart+':'+Ga+dataEnd+',$'+E+'$'+dataStart+':$'+E+'$'+dataEnd+')/'+colLetter(startCol)+subTotalRow+',0)').style({numberFormat:PCT_FMT,horizontalAlignment:'right',fill:xlColorFor(r.rank).bg});
     merge(row,startCol,row,startCol+1);
   });
   row++;
@@ -1141,9 +1626,7 @@ async function buildCostComparisonWorkbook(project, refNo, boqLines, ordered, qu
   topN.forEach((r,vi)=>{
     const startCol=6+vi*2;
     const S=colLetter(startCol), E=colLetter(5);
-    // GST Amount = Taxable Amount x GST% - a single-level multiplication referencing
-    // only two plain cells, so it never depends on how many BOQ rows exist.
-    cell(row,startCol).formula(S+taxableRow+'*$'+E+'$'+dataStart).style({bold:true,numberFormat:MONEY_FMT,horizontalAlignment:'right',fill:xlColorFor(r.rank).bg});
+    const Ga=colLetter(startCol+1); cell(row,startCol).formula('SUMPRODUCT('+Ga+dataStart+':'+Ga+dataEnd+',$'+E+'$'+dataStart+':$'+E+'$'+dataEnd+')*(1+'+S+feePctRow+')').style({bold:true,numberFormat:MONEY_FMT,horizontalAlignment:'right',fill:xlColorFor(r.rank).bg});
     merge(row,startCol,row,startCol+1);
   });
   row++;
@@ -1160,7 +1643,6 @@ async function buildCostComparisonWorkbook(project, refNo, boqLines, ordered, qu
   sheet.row(row).height(20);
   row+=2;
 
-  // ---- Selected vendor (L1 only) ----
   cell(row,1).value('SELECTED VENDOR – L1').style({bold:true,fontSize:12,fill:XL_GREEN.bg,fontColor:XL_GREEN.text});
   merge(row,1,row,TOTAL_COLS); row++;
   if(l1){
@@ -1178,17 +1660,35 @@ async function buildCostComparisonWorkbook(project, refNo, boqLines, ordered, qu
   }
   row++;
 
-  // ---- Vendor Quotations (bottom section - does not touch the BOQ table or Cost
-  // Summary above it, own formatting only). The whole section is OMITTED when nothing
-  // has been uploaded for any vendor, and when it is shown, only vendors that actually
-  // have a file get a row - no blank/placeholder rows for the others. Links are
-  // relative paths ("L1/filename.pdf") that resolve when this workbook is kept
-  // alongside its L1/L2/L3 folders, i.e. when it's part of the "Export Complete ZIP"
-  // package - a plain hyperlink can't reach into a file that only exists in the
-  // browser tab that's exporting it. ----
-  const vendorsWithQuotes = topN.filter(r => quotationFiles && quotationFiles[r.vendor.id]);
+  const vendorTabDocs = (opts && opts.vendorTabDocs) || {};
+  const slotsForXl = getQuotationSlots(topN, opts && opts.allVendors);
+  const slotByVendorId = {};
+  slotsForXl.forEach(s => { slotByVendorId[s.vendor.id] = s; });
+  const quoteEntries = [];
+  topN.forEach(r => {
+    const slot = slotByVendorId[r.vendor.id];
+    const folder = slot ? slot.folderName : (r.rank === 'NR' ? 'Unranked' : r.rank);
+    const vLabel = (r.rank==='NR'?'NR':r.rank)+' - '+(r.vendor.name.trim()||'-');
+    const seen = new Set();
+    const pushEntry = (rawName) => {
+      const clean = sanitizeFilename(rawName);
+      let finalName = clean;
+      let n = 2;
+      while(seen.has(finalName.toLowerCase())){
+        const dot = clean.lastIndexOf('.');
+        finalName = dot > 0 ? (clean.slice(0,dot)+'_'+n+clean.slice(dot)) : (clean+'_'+n);
+        n++;
+      }
+      seen.add(finalName.toLowerCase());
+      quoteEntries.push({vLabel, fileName: finalName, relPath: folder + '/' + finalName});
+    };
+    const singleFile = quotationFiles && quotationFiles[r.vendor.id];
+    if(singleFile) pushEntry(singleFile.name);
+    const tabFiles = vendorTabDocs[r.vendor.id] || [];
+    tabFiles.forEach(item => { if(item && item.name) pushEntry(item.name); });
+  });
   let quotationSectionRow = null;
-  if(vendorsWithQuotes.length > 0){
+  if(quoteEntries.length > 0){
     quotationSectionRow = row;
     cell(row,1).value('VENDOR QUOTATIONS').style({bold:true,fontSize:12,fill:XL_GREY.bg,fontColor:XL_GREY.text,border:true});
     merge(row,1,row,TOTAL_COLS); row++;
@@ -1196,65 +1696,52 @@ async function buildCostComparisonWorkbook(project, refNo, boqLines, ordered, qu
     merge(row,1,row,5);
     cell(row,6).value('Quotation').style({bold:true,border:true,fill:XL_GREY.bg,fontColor:XL_GREY.text});
     merge(row,6,row,TOTAL_COLS); row++;
-    vendorsWithQuotes.forEach(r=>{
-      cell(row,1).value((r.rank==='NR'?'NR':r.rank)+' - '+(r.vendor.name.trim()||'-')).style({border:true});
+    quoteEntries.forEach(ent=>{
+      cell(row,1).value(ent.vLabel).style({border:true});
       merge(row,1,row,5);
       const qCell = cell(row,6);
-      const file = quotationFiles[r.vendor.id];
-      const safe = sanitizeFilename(file.name);
-      const relPath = (r.rank==='L1'||r.rank==='L2'||r.rank==='L3') ? (r.rank+'/'+safe) : safe;
-      qCell.value(safe).style(forZip?{border:true,fontColor:'1155CC',underline:true}:{border:true});
-      if(forZip){ try{ qCell.hyperlink(relPath); }catch(e){ /* hyperlink is best-effort; filename still shown */ } }
+      qCell.value(ent.fileName).style(forZip?{border:true,fontColor:'1155CC',underline:true}:{border:true});
+      if(forZip){ try{ qCell.hyperlink(ent.relPath); }catch(e){} }
       merge(row,6,row,TOTAL_COLS);
       row++;
     });
     if(forZip){
-      cell(row,1).value('Links resolve when this workbook is kept together with its L1/L2/L3 quotation folders (from "Export Complete ZIP").')
+      cell(row,1).value('Links resolve when this workbook is kept together with its vendor quotation folders (from "Export Complete Package (.ZIP)").')
         .style({italic:true,fontColor:'8C97A6',fontSize:8});
       merge(row,1,row,TOTAL_COLS); row++;
     } else {
-      cell(row,1).value('Quotation filenames are shown for reference. Use "Export Complete ZIP" to get an Excel with working links plus the actual attached files.')
+      cell(row,1).value('Quotation filenames are shown for reference. Use "Export Complete Package (.ZIP)" to get an Excel with working links plus all attached files.')
         .style({italic:true,fontColor:'8C97A6',fontSize:8});
       merge(row,1,row,TOTAL_COLS); row++;
     }
   }
 
-  // ---- Grid borders: medium between vendor blocks (and around the S.No/Desc/UOM/Qty/GST
-  // block), thin everywhere else - applied once, after all cells/merges exist, so nothing
-  // gets partially overwritten. ----
   applyGridBorders(headerRow1, 1, dataEnd, TOTAL_COLS);
-  applyGridBorders(summaryHeaderRow, 1, grandTotalRow, TOTAL_COLS);
+  applyGridBorders(summaryHeaderRow, 1, grandTotalRow, TOTAL_COLS-(showJ?1:0));
   if(quotationSectionRow !== null){
-    applyGridBorders(quotationSectionRow, 1, quotationSectionRow+1+vendorsWithQuotes.length, TOTAL_COLS);
+    applyGridBorders(quotationSectionRow, 1, quotationSectionRow+1+quoteEntries.length, TOTAL_COLS);
   }
 
-  // ---- Column widths (never exceed 50) + wrap text on long-content columns ----
   sheet.column(1).width(clampWidth(7));
-  sheet.column(2).width(clampWidth(38)); // Item Description - wraps rather than growing past 50
+  sheet.column(2).width(clampWidth(38));
   sheet.column(3).width(clampWidth(8));
   sheet.column(4).width(clampWidth(8));
   sheet.column(5).width(clampWidth(9));
+  if(showJ) sheet.column(JC).width(clampWidth(44));
   topN.forEach((r,vi)=>{
     const startCol=6+vi*2;
     sheet.column(startCol).width(clampWidth(13));
     sheet.column(startCol+1).width(clampWidth(14));
   });
 
-  // ---- Freeze header rows so BOQ/vendor headers stay visible while scrolling ----
-  try{ sheet.freezePanes(0, headerRow2); }catch(e){ /* not critical */ }
-
-  // ---- Best-effort print setup: A4 landscape, fit to 1 page wide, repeat header rows ----
+  try{ sheet.freezePanes(0, headerRow2); }catch(e){}
   try{
     sheet._node.children.push({name:'pageSetup',children:[],attributes:{paperSize:'9',orientation:'landscape',fitToWidth:'1',fitToHeight:'0'}});
     sheet._sheetPrNode = sheet._sheetPrNode || {name:'sheetPr',children:[],attributes:{}};
     sheet._sheetPrNode.children.push({name:'pageSetUpPr',children:[],attributes:{fitToPage:'1'}});
-  }catch(e){ /* print setup is best-effort - the workbook is still fully correct without it */ }
-  try{ workbook.definedName('_xlnm.Print_Titles', "'Cost Comparison'!$1:$"+headerRow2); }catch(e){ /* not critical */ }
+  }catch(e){}
+  try{ workbook.definedName('_xlnm.Print_Titles', "'Cost Comparison'!$1:$"+headerRow2); }catch(e){}
 
-  // ---- Force a full recalculation when the workbook is opened. xlsx-populate writes
-  // formulas but not cached results, so without this flag some Excel versions can show
-  // blank/stale values in formula cells (especially ones that reference other formula
-  // cells) until the user manually recalculates (F9). ----
   try{
     const wbNode = workbook._node;
     let calcPr = wbNode.children.find(c=>c.name==='calcPr');
@@ -1262,20 +1749,17 @@ async function buildCostComparisonWorkbook(project, refNo, boqLines, ordered, qu
     calcPr.attributes.calcId = '0';
     calcPr.attributes.fullCalcOnLoad = '1';
     calcPr.attributes.forceFullCalc = '1';
-  }catch(e){ /* best effort - formulas are still correct even if this doesn't apply */ }
+  }catch(e){}
 
-  const dateStr=(project.comparisonDate||new Date().toISOString().slice(0,10)).replace(/-/g,'');
+  const dateStr=(project.comparisonDate||localDateStr()).replace(/-/g,'');
   const slug=(project.activityName||'Comparison').replace(/[^a-z0-9]+/gi,'_').replace(/^_+|_+$/g,'');
   const filename = 'Cost_Comparison_'+slug+'_'+dateStr+'.xlsx';
 
   return {workbook, filename};
 }
 
-/** Standalone "Export Excel" button: builds the workbook (no quotation files passed,
- * since without the ZIP there's nowhere for a relative link to resolve to) and
- * downloads it directly. */
-async function exportExcel(project, refNo, boqLines, ordered, quotationFiles){
-  const {workbook, filename} = await buildCostComparisonWorkbook(project, refNo, boqLines, ordered, quotationFiles||{}, {forZip:false});
+async function exportExcel(project, refNo, boqLines, ordered, quotationFiles, extra){
+  const {workbook, filename} = await buildCostComparisonWorkbook(project, refNo, boqLines, ordered, quotationFiles||{}, {forZip:false, ...(extra||{})});
   const blob = await workbook.outputAsync();
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -1294,42 +1778,46 @@ function sanitizeFilename(name){
   return String(name||'file').replace(/[\\/:*?"<>|]+/g,'_').trim() || 'file';
 }
 
-/**
- * Exports a single ZIP containing the same Excel workbook plus L1/L2/L3 folders
- * holding each vendor's uploaded quotation (if any) - additive to, not a
- * replacement for, the plain "Export Excel" / "Export PDF" buttons.
- */
-async function exportZip(project, refNo, boqLines, ordered, quotationFiles){
-  const {workbook} = await buildCostComparisonWorkbook(project, refNo, boqLines, ordered, quotationFiles||{}, {forZip:true});
+async function exportZip(project, refNo, boqLines, ordered, quotationFiles, extra){
+  const {workbook} = await buildCostComparisonWorkbook(project, refNo, boqLines, ordered, quotationFiles||{}, {forZip:true, ...(extra||{})});
   const xlsxBlob = await workbook.outputAsync();
   const refText = refNo?formatRef(refNo):'Draft';
   const xlsxFilename = 'Cost_Comparison_'+refText+'.xlsx';
+  const vendorTabDocs = (extra && extra.vendorTabDocs) || {};
+  const slots = getQuotationSlots(ordered, extra && extra.allVendors);
 
   const zip = new JSZip();
-  // `ordered` is recomputed (via useMemo, from the live comp.vendors/boqLines/rates) on
-  // every render and passed in fresh at click-time - it is never a cached/stale ranking.
-  // Each vendor's quotation file is looked up by vendor.id (stable per vendor, independent
-  // of vendor count or slot position) and placed into THAT vendor's rank *right now* - so
-  // if pricing changes flip who is L1, the very next ZIP export puts each file in its
-  // vendor's new folder, not its old one. Exactly one folder receives each file.
-  //
-  // Dynamic for any vendor count (1-10+): folders are created on demand per rank actually
-  // present in `ordered`, covering every ranked vendor - not a fixed L1/L2/L3 slice that
-  // would silently drop vendors 4+ once vendor count became configurable.
   const folderCache = {};
-  const getFolder = (rankLabel) => {
-    if(!folderCache[rankLabel]) folderCache[rankLabel] = zip.folder(rankLabel);
-    return folderCache[rankLabel];
+  const getFolder = (folderLabel) => {
+    if(!folderCache[folderLabel]) folderCache[folderLabel] = zip.folder(folderLabel);
+    return folderCache[folderLabel];
   };
-  for(const r of ordered){
-    if(r.rank==='NR') continue; // incomplete quote has no L-rank folder to place a file in
-    const folder = getFolder(r.rank); // r.rank is this vendor's CURRENT rank, computed just now
-    const file = quotationFiles && quotationFiles[r.vendor.id];
+  for(const slot of slots){
+    const folder = getFolder(slot.folderName);
+    const usedNames = new Set();
+    const addUniqueFile = async (rawName, blobOrFile) => {
+      const clean = sanitizeFilename(rawName);
+      let finalName = clean;
+      let counter = 2;
+      while(usedNames.has(finalName.toLowerCase())){
+        const dot = clean.lastIndexOf('.');
+        finalName = dot > 0 ? (clean.slice(0,dot)+'_'+counter+clean.slice(dot)) : (clean+'_'+counter);
+        counter++;
+      }
+      usedNames.add(finalName.toLowerCase());
+      const buf = await blobOrFile.arrayBuffer();
+      folder.file(finalName, buf);
+    };
+    const file = quotationFiles && quotationFiles[slot.vendor.id];
     if(file){
-      const buf = await file.arrayBuffer();
-      folder.file(sanitizeFilename(file.name), buf);
+      await addUniqueFile(file.name, file);
     }
-    // no file -> folder stays present but empty, exactly as specced
+    const tabList = vendorTabDocs[slot.vendor.id] || [];
+    for(const item of tabList){
+      if(item && item.blob){
+        await addUniqueFile(item.name, item.blob);
+      }
+    }
   }
   zip.file(xlsxFilename, xlsxBlob);
 
@@ -1342,6 +1830,400 @@ async function exportZip(project, refNo, boqLines, ordered, quotationFiles){
   setTimeout(()=>URL.revokeObjectURL(url), 4000);
 }
 
+/* ---------------- Vendor Quotations & Mail Tabs (IndexedDB + ZIP Extraction) ---------------- */
+function vendorQuoteDbKey(comp, vendorId){
+  return getDocKey(comp) + '::vq::' + vendorId;
+}
+
+async function loadAllVendorTabDocs(comp){
+  const map = {};
+  for(const v of comp.vendors){
+    try{
+      map[v.id] = await dbList(vendorQuoteDbKey(comp, v.id));
+    }catch(e){
+      map[v.id] = [];
+    }
+  }
+  return map;
+}
+
+async function exportQuotationsOnlyZip(project, refNo, ordered, vendorTabDocs, singleCardFiles, allVendors){
+  const zip = new JSZip();
+  const refText = refNo ? formatRef(refNo) : 'Draft';
+  const slug = (project.activityName || 'Quotations').replace(/[^a-z0-9]+/gi,'_').replace(/^_+|_+$/g,'');
+  const rootName = 'Quotations_' + refText + (slug ? '_' + slug : '');
+  const root = zip.folder(rootName);
+  const slots = getQuotationSlots(ordered, allVendors);
+
+  let totalFiles = 0;
+  for(const slot of slots){
+    const sub = root.folder(slot.folderName);
+    const usedNames = new Set();
+    const addUnique = async (rawName, blobOrFile) => {
+      const clean = sanitizeFilename(rawName);
+      let finalName = clean;
+      let n = 2;
+      while(usedNames.has(finalName.toLowerCase())){
+        const dot = clean.lastIndexOf('.');
+        finalName = dot > 0 ? (clean.slice(0,dot)+'_'+n+clean.slice(dot)) : (clean+'_'+n);
+        n++;
+      }
+      usedNames.add(finalName.toLowerCase());
+      const buf = await blobOrFile.arrayBuffer();
+      sub.file(finalName, buf);
+      totalFiles++;
+    };
+
+    const tabItems = (vendorTabDocs && vendorTabDocs[slot.vendor.id]) || [];
+    for(const item of tabItems){
+      if(item && item.blob) await addUnique(item.name, item.blob);
+    }
+    const cardFile = singleCardFiles && singleCardFiles[slot.vendor.id];
+    if(cardFile){
+      await addUnique(cardFile.name, cardFile);
+    }
+  }
+
+  const zipBlob = await zip.generateAsync({type:'blob'});
+  downloadBlob(zipBlob, rootName + '.zip');
+  return totalFiles;
+}
+
+function escapeHtmlStr(s){
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function buildMailSnapshotBlob(plainText, htmlText, vendorLabel){
+  const stamp = new Date().toLocaleString();
+  if(htmlText && htmlText.trim()){
+    const docHtml = '<!doctype html><html><head><meta charset="utf-8"><title>Quotation Mail - '+escapeHtmlStr(vendorLabel)+'</title>'
+      + '<style>body{font-family:Segoe UI,Arial,sans-serif;padding:20px;color:#111c2c;line-height:1.5} .hdr{background:#f1f5f9;border-left:4px solid #0b7a8f;padding:10px 14px;margin-bottom:16px;font-size:12px}</style>'
+      + '</head><body><div class="hdr"><strong>Vendor Quotation Mail</strong><br>Vendor: '+escapeHtmlStr(vendorLabel)+' | Captured: '+escapeHtmlStr(stamp)+'</div>'
+      + htmlText + '</body></html>';
+    return {blob: new Blob([docHtml], {type:'text/html'}), ext: 'html'};
+  }
+  const content = 'Vendor Quotation Mail\r\nVendor: ' + vendorLabel + '\r\nCaptured: ' + stamp + '\r\n----------------------------------------\r\n\r\n' + (plainText || '');
+  return {blob: new Blob([content], {type:'text/plain'}), ext: 'txt'};
+}
+
+function VendorQuotationTabs({comp, ordered, vendorTabDocs, onRefreshDocs, singleCardFiles, onExtractQuotations, extractBusy}){
+  const slots = useMemo(() => getQuotationSlots(ordered, comp.vendors), [ordered, comp.vendors]);
+  const [activeVendorId, setActiveVendorId] = useState(() => slots[0] ? slots[0].vendor.id : '');
+  const [overVendorId, setOverVendorId] = useState(null);
+  const [msg, setMsg] = useState(null);
+  const [pasteOpenFor, setPasteOpenFor] = useState(null);
+  const [pasteText, setPasteText] = useState('');
+  const [mailSubject, setMailSubject] = useState('');
+
+  useEffect(() => {
+    if(!slots.length) return;
+    if(!slots.some(s => s.vendor.id === activeVendorId)){
+      setActiveVendorId(slots[0].vendor.id);
+    }
+  }, [slots, activeVendorId]);
+
+  if(!slots.length) return null;
+
+  const totalAllTabs = slots.reduce((sum, s) => sum + ((vendorTabDocs[s.vendor.id] || []).length) + (singleCardFiles && singleCardFiles[s.vendor.id] ? 1 : 0), 0);
+
+  const storeFilesForSlot = async (slot, fileList) => {
+    const arr = Array.from(fileList || []);
+    if(!arr.length) return;
+    const vRankLabel = slot.slotRank + ' - ' + slot.displayName;
+    try{
+      const key = vendorQuoteDbKey(comp, slot.vendor.id);
+      let idx = 0;
+      for(const f of arr){
+        const fallbackName = 'Quotation_' + slot.slotRank + '_' + Date.now() + (idx ? '_' + idx : '') + (f.type && f.type.startsWith('image/') ? '.png' : '');
+        const fname = (f.name && f.name !== 'image.png') ? f.name : (f.name === 'image.png' ? 'Pasted_Screenshot_' + Date.now() + (idx?'_'+idx:'') + '.png' : fallbackName);
+        await dbPut({
+          id: uid('vq'),
+          key,
+          name: fname,
+          type: f.type || 'application/octet-stream',
+          size: f.size,
+          added: Date.now(),
+          ord: Date.now() + (idx++),
+          blob: f
+        });
+      }
+      setActiveVendorId(slot.vendor.id);
+      setMsg({err:false, t: arr.length + ' file(s) placed into ' + vRankLabel + ' (Folder: ' + slot.folderName + '/).'});
+      await onRefreshDocs();
+    }catch(e){
+      setMsg({err:true, t: 'Could not save quotation file: ' + (e && e.message || e)});
+    }
+  };
+
+  const handlePasteOnSlot = async (slot, e) => {
+    const cd = e.clipboardData || window.clipboardData;
+    if(!cd) return;
+
+    const files = [];
+    if(cd.files && cd.files.length > 0){
+      for(const f of Array.from(cd.files)) files.push(f);
+    } else if(cd.items && cd.items.length > 0){
+      for(const item of Array.from(cd.items)){
+        if(item.kind === 'file'){
+          const f = item.getAsFile();
+          if(f) files.push(f);
+        }
+      }
+    }
+
+    if(files.length > 0){
+      e.preventDefault();
+      await storeFilesForSlot(slot, files);
+      return;
+    }
+
+    const plain = cd.getData('text/plain') || '';
+    const html = cd.getData('text/html') || '';
+    if(plain.trim() || html.trim()){
+      if(e.target && e.target.tagName === 'TEXTAREA') return;
+      e.preventDefault();
+      const vRankLabel = slot.slotRank + ' - ' + slot.displayName;
+      const {blob, ext} = buildMailSnapshotBlob(plain, html, vRankLabel);
+      const stamp = new Date().toISOString().replace(/[:T]/g,'-').slice(0,16);
+      const fname = sanitizeFilename(slot.slotRank + '_' + slot.displayName + '_Mail_' + stamp) + '.' + ext;
+      await storeFilesForSlot(slot, [new File([blob], fname, {type: blob.type})]);
+    }
+  };
+
+  const handleClipboardButtonForSlot = async (slot) => {
+    setActiveVendorId(slot.vendor.id);
+    const vRankLabel = slot.slotRank + ' - ' + slot.displayName;
+    try{
+      if(navigator.clipboard && navigator.clipboard.read){
+        const items = await navigator.clipboard.read();
+        const extracted = [];
+        let textFallback = '', htmlFallback = '';
+        for(const item of items){
+          const fileTypes = item.types.filter(t => t !== 'text/plain' && t !== 'text/html');
+          if(fileTypes.length > 0){
+            const mime = fileTypes[0];
+            const blob = await item.getType(mime);
+            const ext = mime.split('/')[1] || 'bin';
+            extracted.push(new File([blob], 'Pasted_' + slot.slotRank + '_' + Date.now() + '.' + ext, {type: mime}));
+          } else {
+            if(item.types.includes('text/html')){
+              htmlFallback = await (await item.getType('text/html')).text();
+            }
+            if(item.types.includes('text/plain')){
+              textFallback = await (await item.getType('text/plain')).text();
+            }
+          }
+        }
+        if(extracted.length > 0){
+          await storeFilesForSlot(slot, extracted);
+          return;
+        }
+        if(htmlFallback.trim() || textFallback.trim()){
+          const {blob, ext} = buildMailSnapshotBlob(textFallback, htmlFallback, vRankLabel);
+          const stamp = new Date().toISOString().replace(/[:T]/g,'-').slice(0,16);
+          const fname = sanitizeFilename(slot.slotRank + '_' + slot.displayName + '_Mail_' + stamp) + '.' + ext;
+          await storeFilesForSlot(slot, [new File([blob], fname, {type: blob.type})]);
+          return;
+        }
+      } else if(navigator.clipboard && navigator.clipboard.readText){
+        const txt = await navigator.clipboard.readText();
+        if(txt && txt.trim()){
+          const {blob, ext} = buildMailSnapshotBlob(txt, '', vRankLabel);
+          const stamp = new Date().toISOString().replace(/[:T]/g,'-').slice(0,16);
+          const fname = sanitizeFilename(slot.slotRank + '_' + slot.displayName + '_Mail_' + stamp) + '.' + ext;
+          await storeFilesForSlot(slot, [new File([blob], fname, {type: blob.type})]);
+          return;
+        }
+      }
+      setMsg({err:true, t:'Clipboard was empty or browser blocked direct read. Click inside the ' + slot.slotRank + ' box and press Ctrl+V.'});
+    }catch(err){
+      setMsg({err:true, t:'Click inside the ' + slot.slotRank + ' box and press Ctrl+V to paste mail/attachments directly.'});
+    }
+  };
+
+  const saveQuickPasteMailForSlot = async (slot) => {
+    if(!pasteText.trim()) return;
+    const vRankLabel = slot.slotRank + ' - ' + slot.displayName;
+    const {blob, ext} = buildMailSnapshotBlob(pasteText, '', vRankLabel);
+    const baseLabel = mailSubject.trim() ? mailSubject.trim() : (slot.slotRank + '_' + slot.displayName + '_Mail_' + new Date().toISOString().replace(/[:T]/g,'-').slice(0,16));
+    const fname = sanitizeFilename(baseLabel) + '.' + ext;
+    await storeFilesForSlot(slot, [new File([blob], fname, {type: blob.type})]);
+    setPasteText('');
+    setMailSubject('');
+    setPasteOpenFor(null);
+  };
+
+  const removeTabDoc = async (docId) => {
+    await dbDel(docId);
+    await onRefreshDocs();
+  };
+
+  const focusBox = (vendorId) => {
+    setActiveVendorId(vendorId);
+    const el = document.getElementById('vq-box-' + vendorId);
+    if(el) el.focus();
+  };
+
+  return <div className="card">
+    <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',flexWrap:'wrap',gap:12,marginBottom:10}}>
+      <div>
+        <h2 style={{fontSize:17}}>Vendor quotations &amp; mail upload ({slots.length} {slots.length===1?'box':'boxes'})</h2>
+        <p className="small" style={{marginTop:4}}>
+          Place each vendor&apos;s quotation email or file directly into its matching box (<b>L1</b> in L1 box, <b>L2</b> in L2 box, <b>L3</b> in L3 box...). Drag straight from Outlook/desktop, browse files, or click any box and press <b>Ctrl+V</b>. Click <b>Extract Quotations Folder (.ZIP)</b> once to download all <b>L1, L2, L3...</b> folders bundled together inside one compressed folder.
+        </p>
+      </div>
+      <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
+        <span className="pill" style={{padding:'5px 10px',background:'#eef3fb',borderRadius:999,color:'var(--ink)'}}>{totalAllTabs} total quote file(s)</span>
+        <Btn variant="accent" onClick={onExtractQuotations} disabled={extractBusy || totalAllTabs===0} title="Download one single ZIP containing L1/, L2/, L3/... folders with all vendor quotations together">
+          {extractBusy ? 'Compressing All Folders…' : 'Extract Quotations Folder (.ZIP)'}
+        </Btn>
+      </div>
+    </div>
+
+    <div className="vq-tabs" role="tablist">
+      {slots.map(slot => {
+        const isAct = slot.vendor.id === activeVendorId;
+        const cnt = (vendorTabDocs[slot.vendor.id] || []).length + (singleCardFiles && singleCardFiles[slot.vendor.id] ? 1 : 0);
+        return (
+          <button
+            key={slot.vendor.id}
+            type="button"
+            role="tab"
+            aria-selected={isAct}
+            className={'vq-tab' + (isAct ? ' active' : '')}
+            onClick={() => focusBox(slot.vendor.id)}
+          >
+            <span className={'rank-badge rank-' + rankColorClass(slot.slotRank)}>{slot.slotRank}</span>
+            <span>{slot.displayName}</span>
+            <span className="vq-cnt num">{cnt}</span>
+          </button>
+        );
+      })}
+    </div>
+
+    <div className="vq-boxes-grid">
+      {slots.map(slot => {
+        const vId = slot.vendor.id;
+        const isAct = vId === activeVendorId;
+        const isOver = vId === overVendorId;
+        const boxDocs = vendorTabDocs[vId] || [];
+        const cardSingle = singleCardFiles && singleCardFiles[vId];
+        const boxCount = boxDocs.length + (cardSingle ? 1 : 0);
+
+        return (
+          <div
+            key={vId}
+            id={'vq-box-' + vId}
+            tabIndex={0}
+            className={'vq-box' + (isAct ? ' focused' : '') + (isOver ? ' over' : '')}
+            onClick={() => setActiveVendorId(vId)}
+            onPaste={e => handlePasteOnSlot(slot, e)}
+            onDragOver={e => { e.preventDefault(); setOverVendorId(vId); }}
+            onDragLeave={() => setOverVendorId(prev => prev === vId ? null : prev)}
+            onDrop={e => {
+              e.preventDefault();
+              setOverVendorId(null);
+              if(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0){
+                storeFilesForSlot(slot, e.dataTransfer.files);
+              } else if(e.dataTransfer){
+                const txt = e.dataTransfer.getData('text/plain') || '';
+                const htm = e.dataTransfer.getData('text/html') || '';
+                if(txt.trim() || htm.trim()){
+                  const vRankLabel = slot.slotRank + ' - ' + slot.displayName;
+                  const {blob, ext} = buildMailSnapshotBlob(txt, htm, vRankLabel);
+                  const fname = sanitizeFilename(slot.slotRank + '_' + slot.displayName + '_DraggedMail_' + Date.now()) + '.' + ext;
+                  storeFilesForSlot(slot, [new File([blob], fname, {type: blob.type})]);
+                }
+              }
+            }}
+          >
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap'}}>
+              <div style={{display:'flex',alignItems:'center',gap:8}}>
+                <span className={'rank-badge rank-' + rankColorClass(slot.slotRank)}>{slot.slotRank}</span>
+                <strong style={{fontSize:13.5,color:'var(--ink)'}}>{slot.displayName}</strong>
+              </div>
+              <span className="pill" style={{background:'#eef3fb',padding:'2px 8px',borderRadius:999,color:'var(--ink)'}}>Folder: {slot.folderName}/ ({boxCount})</span>
+            </div>
+
+            <div className="vq-box-drop">
+              <div style={{fontWeight:600,color:'var(--ink)',marginBottom:6}}>
+                Drop {slot.slotRank} quotation mail / files here
+              </div>
+              <div style={{display:'flex',justifyContent:'center',gap:6,flexWrap:'wrap'}}>
+                <label className="btn primary" style={{cursor:'pointer',margin:0,padding:'5px 10px',fontSize:12}}>
+                  Upload / Browse
+                  <input type="file" multiple style={{display:'none'}} onChange={e => { if(e.target.files && e.target.files.length) storeFilesForSlot(slot, e.target.files); e.target.value=''; }}/>
+                </label>
+                <button type="button" className="btn" style={{padding:'5px 10px',fontSize:12}} onClick={e => { e.stopPropagation(); handleClipboardButtonForSlot(slot); }}>
+                  Paste (Ctrl+V)
+                </button>
+                <button type="button" className="btn" style={{padding:'5px 9px',fontSize:12}} onClick={e => { e.stopPropagation(); setPasteOpenFor(pasteOpenFor === vId ? null : vId); setPasteText(''); setMailSubject(''); }}>
+                  {pasteOpenFor === vId ? 'Close Text' : 'Paste Text'}
+                </button>
+              </div>
+              <div className="small" style={{fontSize:11,marginTop:5}}>
+                Drag .msg / .eml / PDF / Excel / Image from Outlook or press Ctrl+V
+              </div>
+            </div>
+
+            {pasteOpenFor === vId && (
+              <div style={{marginTop:8,display:'flex',flexDirection:'column',gap:6,background:'#f8fafd',padding:9,borderRadius:8,border:'1px solid var(--line)'}} onClick={e => e.stopPropagation()}>
+                <input
+                  className="search"
+                  style={{width:'100%',minWidth:0,fontSize:12,padding:'5px 8px'}}
+                  placeholder="Optional mail subject (e.g. Final Offer)"
+                  value={mailSubject}
+                  onChange={e => setMailSubject(e.target.value)}
+                />
+                <textarea
+                  className="vq-paste-box"
+                  style={{minHeight:58,fontSize:12}}
+                  placeholder={'Paste copied email text for ' + slot.slotRank + ' (' + slot.displayName + ')...'}
+                  value={pasteText}
+                  onChange={e => setPasteText(e.target.value)}
+                />
+                <div style={{display:'flex',justifyContent:'flex-end',gap:6}}>
+                  <button type="button" className="btn" style={{padding:'4px 9px',fontSize:11.5}} onClick={() => setPasteOpenFor(null)}>Cancel</button>
+                  <button type="button" className="btn primary" style={{padding:'4px 10px',fontSize:11.5}} disabled={!pasteText.trim()} onClick={() => saveQuickPasteMailForSlot(slot)}>Save to {slot.slotRank}</button>
+                </div>
+              </div>
+            )}
+
+            {(boxDocs.length > 0 || cardSingle) && (
+              <div className="vq-file-list">
+                {cardSingle && (
+                  <div className="vq-file-item">
+                    <div style={{display:'flex',alignItems:'center',gap:6,minWidth:0,flex:1}}>
+                      <span className={'ext ' + extOf(cardSingle.name)}>{extOf(cardSingle.name).toUpperCase() || 'FILE'}</span>
+                      <span style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}} title={cardSingle.name}>{cardSingle.name}</span>
+                    </div>
+                    <button type="button" className="btn" style={{padding:'2px 7px',fontSize:11}} onClick={e => { e.stopPropagation(); downloadBlob(cardSingle, cardSingle.name); }}>Save</button>
+                  </div>
+                )}
+                {boxDocs.map(d => (
+                  <div key={d.id} className="vq-file-item">
+                    <div style={{display:'flex',alignItems:'center',gap:6,minWidth:0,flex:1}}>
+                      <span className={'ext ' + extOf(d.name)}>{extOf(d.name).toUpperCase() || 'FILE'}</span>
+                      <span style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}} title={d.name}>{d.name}</span>
+                    </div>
+                    <div style={{display:'flex',alignItems:'center',gap:4,flexShrink:0}}>
+                      <span className="num small" style={{fontSize:10.5}}>{fmtSize(d.size)}</span>
+                      <button type="button" className="btn" style={{padding:'2px 7px',fontSize:11}} onClick={e => { e.stopPropagation(); downloadBlob(d.blob, d.name); }}>Save</button>
+                      <button type="button" className="btn danger" style={{padding:'2px 7px',fontSize:11}} title="Remove file" onClick={e => { e.stopPropagation(); removeTabDoc(d.id); }}>&times;</button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+
+    {msg && <div className={msg.err ? 'err-box' : 'warn-box'} style={msg.err ? {marginTop:12} : {marginTop:12,background:'#e3f8ee',borderColor:'#86d9b5',color:'#17713f'}}>{msg.t}</div>}
+  </div>;
+}
+
 /* ---------------- Editor ---------------- */
 function Editor({initial, onBack, onSaved}){
   const [comp, setComp] = useState(initial);
@@ -1351,8 +2233,20 @@ function Editor({initial, onBack, onSaved}){
   const [excelError, setExcelError] = useState(null);
   const [zipBusy, setZipBusy] = useState(false);
   const [zipError, setZipError] = useState(null);
-  const [quotations, setQuotations] = useState({}); // {vendorId: {file, name, url}} - in-memory for this session only
+  const [quotesZipBusy, setQuotesZipBusy] = useState(false);
+  const [quotations, setQuotations] = useState({});
+  const [vendorTabDocs, setVendorTabDocs] = useState({});
   const [confirmAsync, confirmDialog] = useConfirmDialog();
+
+  const refreshVendorTabDocs = async (targetComp = comp) => {
+    const map = await loadAllVendorTabDocs(targetComp);
+    setVendorTabDocs(map);
+    return map;
+  };
+
+  useEffect(() => {
+    refreshVendorTabDocs(comp);
+  }, [comp.docKey, comp.refNo, comp.vendors.length]);
 
   const handleQuotationUpload = (vendorId, file) => {
     setQuotations(q=>{
@@ -1370,12 +2264,12 @@ function Editor({initial, onBack, onSaved}){
   };
 
   const setVendorCount = async (rawN) => {
-    const n = Math.max(1, Math.floor(safeNum(rawN))); // no cap on vendors
+    const n = Math.max(1, Math.floor(safeNum(rawN)));
     const current = comp.vendors;
     if(n === current.length) return;
     if(n < current.length){
       const removed = current.slice(n);
-      const hasData = removed.some(v => v.name.trim()!=='' || quotations[v.id]);
+      const hasData = removed.some(v => v.name.trim()!=='' || quotations[v.id] || (vendorTabDocs[v.id] && vendorTabDocs[v.id].length > 0));
       if(hasData){
         const names = removed.map(v=>v.name.trim()||'(unnamed)').join(', ');
         const ok = await confirmAsync('Reducing to '+n+' vendor'+(n===1?'':'s')+' will remove: '+names+'. Continue?');
@@ -1403,9 +2297,9 @@ function Editor({initial, onBack, onSaved}){
   const ordered = useMemo(()=> exportOrder(results), [results]);
   const rankByVendorId = useMemo(()=>{ const m={}; ordered.forEach(r=>m[r.vendor.id]=r.rank); return m; }, [ordered]);
   const l1 = ordered.find(r=>r.rank==='L1');
+  const st = quoteStats(comp);
 
   const mutate = (patch) => { setComp(c=>({...c,...patch})); setDirty(true); };
-  const setLines = (v) => mutate({boqLines:v});
 
   const issues = useMemo(()=>{
     const list=[];
@@ -1415,6 +2309,7 @@ function Editor({initial, onBack, onSaved}){
       if(l.qty===null||l.qty<=0) list.push('Line '+l.sno+': please enter a valid quantity greater than zero.');
       if(l.gstPercent<0||l.gstPercent>100) list.push('Line '+l.sno+': GST % must be between 0 and 100.');
     });
+    if(quoteStats(comp).limited && !(comp.justification&&comp.justification.text&&comp.justification.text.trim())) list.unshift('Only 1 or 2 vendor quotations - a justification is required (see "Justification for limited quotations").');
     comp.vendors.forEach((v,i)=>{ if(v.name.trim()==='') list.push('Vendor '+(i+1)+': please enter a vendor name.'); });
     return list;
   },[comp]);
@@ -1429,16 +2324,31 @@ function Editor({initial, onBack, onSaved}){
   const handleSave = () => { const saved = onSaved(comp); if(saved) setComp(saved); setDirty(false); };
   const handleExportExcel = () => {
     setShowValidation(true); setExcelError(null); setExcelBusy(true);
-    exportExcel(comp.project, comp.refNo, comp.boqLines, ordered, quotationFilesOnly(quotations))
+    exportExcel(comp.project, comp.refNo, comp.boqLines, ordered, quotationFilesOnly(quotations), {just:comp.justification, st, vendorTabDocs, allVendors:comp.vendors})
       .catch(err=>{ console.error(err); setExcelError('Excel export failed: '+(err && err.message ? err.message : 'unknown error')); })
       .finally(()=>setExcelBusy(false));
   };
-  const handleExportPDF = () => { setShowValidation(true); exportPDF(comp.project, comp.refNo, comp.boqLines, ordered); };
+  const handleExportPDF = () => { setShowValidation(true); exportPDF(comp.project, comp.refNo, comp.boqLines, ordered, comp.justification, st); };
   const handleExportZip = () => {
     setShowValidation(true); setZipError(null); setZipBusy(true);
-    exportZip(comp.project, comp.refNo, comp.boqLines, ordered, quotationFilesOnly(quotations))
+    exportZip(comp.project, comp.refNo, comp.boqLines, ordered, quotationFilesOnly(quotations), {just:comp.justification, st, vendorTabDocs, allVendors:comp.vendors})
       .catch(err=>{ console.error(err); setZipError('ZIP export failed: '+(err && err.message ? err.message : 'unknown error')); })
       .finally(()=>setZipBusy(false));
+  };
+  const handleExtractQuotationsOnly = async () => {
+    setZipError(null); setQuotesZipBusy(true);
+    try{
+      const latestDocs = await refreshVendorTabDocs(comp);
+      const count = await exportQuotationsOnlyZip(comp.project, comp.refNo, ordered, latestDocs, quotationFilesOnly(quotations), comp.vendors);
+      if(count === 0){
+        setZipError('No quotation files or mails have been uploaded yet in the L1 / L2 / L3 vendor boxes.');
+      }
+    }catch(err){
+      console.error(err);
+      setZipError('Quotation folder extraction failed: ' + (err && err.message ? err.message : 'unknown error'));
+    }finally{
+      setQuotesZipBusy(false);
+    }
   };
 
   return <div>
@@ -1453,23 +2363,23 @@ function Editor({initial, onBack, onSaved}){
         </div>
         <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
           <Btn onClick={async ()=>{ if(comp.boqLines.some(l=>l.description.trim()!=='')){ const ok = await confirmAsync('Replace current entries with sample data?'); if(!ok) return; } mutate(sampleState()); }}>Load sample</Btn>
-          <Btn onClick={async ()=>{ const ok = await confirmAsync('Clear this comparison? This cannot be undone.'); if(!ok) return; setComp({...blankState(), refNo:comp.refNo, isSaved:comp.isSaved}); setDirty(true); Object.values(quotations).forEach(q=>q.url&&URL.revokeObjectURL(q.url)); setQuotations({}); }} variant="danger">Reset</Btn>
+          <Btn onClick={async ()=>{ const ok = await confirmAsync('Clear this comparison? This cannot be undone.'); if(!ok) return; setComp({...blankState(), refNo:comp.refNo, isSaved:comp.isSaved, docKey:comp.docKey}); setDirty(true); Object.values(quotations).forEach(q=>q.url&&URL.revokeObjectURL(q.url)); setQuotations({}); }} variant="danger">Reset</Btn>
           <Btn onClick={()=>window.print()}>Preview / Print</Btn>
           <Btn variant="primary" onClick={handleExportExcel} disabled={excelBusy}>{excelBusy?'Building Excel…':'Export Excel'}</Btn>
           <Btn variant="primary" onClick={handleExportPDF}>Export PDF</Btn>
+          <Btn variant="accent" onClick={handleExtractQuotationsOnly} disabled={quotesZipBusy}>{quotesZipBusy?'Extracting Quotations…':'Extract Quotations (.ZIP)'}</Btn>
           <Btn onClick={handleExportZip} disabled={zipBusy}>{zipBusy?'Building ZIP…':'Export Complete Package (.ZIP)'}</Btn>
           <Btn variant="primary" onClick={handleSave}>Save</Btn>
         </div>
       </div>
     </div>
 
-    <div className="container" style={{paddingTop:20,paddingBottom:60,display:'flex',flexDirection:'column',gap:18}}>
+    <div className="container" style={{paddingTop:18,paddingBottom:60,display:'flex',flexDirection:'column',gap:16}}>
       {showValidation && issues.length>0 && (
         <div className="warn-box">
           <b>Please review before exporting:</b>
           <ul style={{margin:'6px 0 0 18px'}}>
-            {issues.slice(0,8).map((m,i)=><li key={i}>{m}</li>)}
-            {issues.length>8 && <li>...and {issues.length-8} more.</li>}
+            {issues.map((m,i)=><li key={i}>{m}</li>)}
           </ul>
         </div>
       )}
@@ -1482,11 +2392,24 @@ function Editor({initial, onBack, onSaved}){
 
       <div className="card">
         <h2 style={{fontSize:17}}>Project details</h2>
-        <div className="grid grid-3" style={{marginTop:12}}>
+        <div className="project-grid" style={{marginTop:12}}>
           <Field label="Activity name" value={comp.project.activityName} onChange={v=>mutate({project:{...comp.project,activityName:v}})} placeholder="e.g. Electrical Maintenance Work"/>
-          <Field label="Comparison date" type="date" value={comp.project.comparisonDate} onChange={v=>mutate({project:{...comp.project,comparisonDate:v}})}/>
+          <Field
+            label="Comparison date"
+            type="date"
+            value={comp.project.comparisonDate}
+            onChange={v=>mutate({project:{...comp.project,comparisonDate:v}})}
+            extra={
+              <div style={{display:'flex',gap:6,flexWrap:'wrap',marginTop:2}}>
+                <button type="button" className="btn date-step-btn" onClick={()=>mutate({project:{...comp.project,comparisonDate:shiftDateStr(comp.project.comparisonDate,-1)}})}>&minus;1 Day</button>
+                <button type="button" className="btn date-step-btn" onClick={()=>mutate({project:{...comp.project,comparisonDate:localDateStr()}})}>Today</button>
+                <button type="button" className="btn date-step-btn" onClick={()=>mutate({project:{...comp.project,comparisonDate:shiftDateStr(comp.project.comparisonDate,1)}})}>+1 Day</button>
+              </div>
+            }
+          />
           <Field label="Prepared by" value={comp.project.preparedBy} onChange={v=>mutate({project:{...comp.project,preparedBy:v}})} placeholder="Name"/>
-          <Field label="Department / location" value={comp.project.department} onChange={v=>mutate({project:{...comp.project,department:v}})} placeholder="e.g. Gurugram Facility"/>
+          <SiteSelect value={comp.project.site} onChange={v=>mutate({project:{...comp.project,site:v}})}/>
+          <Field label="Department" value={comp.project.department} onChange={v=>mutate({project:{...comp.project,department:v}})} placeholder="e.g. Facility Management"/>
           <label className="field">Activity status
             <select value={comp.project.status||'Pending'} onChange={e=>mutate({project:{...comp.project,status:e.target.value}})}>{STATUSES.map(st=><option key={st}>{st}</option>)}</select>
           </label>
@@ -1499,9 +2422,12 @@ function Editor({initial, onBack, onSaved}){
       <SelectedVendorBanner l1={l1}/>
 
       <VendorCards vendors={comp.vendors} onChange={v=>mutate({vendors:v})} rankByVendorId={rankByVendorId} quotations={quotations} onQuotationUpload={handleQuotationUpload} onQuotationRemove={handleQuotationRemove} onVendorCountChange={setVendorCount}/>
+      <VendorQuotationTabs comp={comp} ordered={ordered} vendorTabDocs={vendorTabDocs} onRefreshDocs={()=>refreshVendorTabDocs(comp)} singleCardFiles={quotationFilesOnly(quotations)} onExtractQuotations={handleExtractQuotationsOnly} extractBusy={quotesZipBusy}/>
       <BOQTable boqLines={comp.boqLines} vendors={comp.vendors} rates={comp.rates} onLines={v=>mutate({boqLines:v})} onRates={v=>mutate({rates:v})}/>
       <CostSummaryCards ordered={ordered}/>
-      <ComparisonPreview project={comp.project} refNo={comp.refNo} boqLines={comp.boqLines} ordered={ordered}/>
+      <JustificationCard comp={comp} onChange={v=>mutate({justification:v})}/>
+      <div className="card"><h2 style={{fontSize:17}}>Supporting documents</h2><p className="small" style={{margin:'0 0 10px'}}>Upload quotations, approvals and any other proof for this comparison, then merge everything into one PDF.</p><DocManager comp={comp}/></div>
+      <ComparisonPreview project={comp.project} refNo={comp.refNo} boqLines={comp.boqLines} ordered={ordered} just={comp.justification} st={st}/>
     </div>
     {confirmDialog}
   </div>;
@@ -1515,45 +2441,6 @@ function App(){
   const [current, setCurrent] = useState(null);
   const [confirmAsync, confirmDialog] = useConfirmDialog();
 
-  const cloudOn = CLOUD_ON();
-  const [signed,setSigned]=useState(!cloudOn); const [cState,setCState]=useState(cloudOn?'locked':'off'); const [cMsg,setCMsg]=useState('Signed out');
-  const [cErr,setCErr]=useState(''); const [cEmail,setCEmail]=useState(''); const [cBusy,setCBusy]=useState(cloudOn && !!localStorage.getItem('vcc_cloud_signed'));
-  const stamp=()=>new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
-  const pullAndSync = async () => {
-    setCState('syncing'); setCMsg('Syncing\u2026');
-    try{
-      const remote=await cloudPull(); const localTs=safeNum(localStorage.getItem('vcc_local_ts'));
-      if(remote && Array.isArray(remote.comparisons) && remote.ts>localTs){ // Drive copy is newer than this device: take it, keeping a local snapshot first
-        pushBackup(loadComparisons(),'Before cloud load');
-        saveComparisons(remote.comparisons,'Cloud load',true); localStorage.setItem('vcc_local_ts',String(remote.ts));
-        const nl=Math.max(remote.lastRef||0,loadLastRef()); saveLastRef(nl); setComparisons(remote.comparisons); setLastRef(nl);
-      } else { await cloudPushNow(); }
-      setCState('ok'); setCMsg('Synced '+stamp());
-    }catch(e){ setCState('error'); setCMsg('Sync failed: '+e.message); }
-  };
-  const doSignIn = async (prompt) => {
-    setCErr(''); setCBusy(true);
-    try{ const em=await cloudSignIn(prompt); setCEmail(em); setSigned(true); localStorage.setItem('vcc_cloud_signed','1'); setCBusy(false); await pullAndSync(); }
-    catch(e){ setCErr(e.message); setSigned(false); setCBusy(false); }
-  };
-  const doSync = () => { if(Cloud.token && Date.now()<Cloud.exp) pullAndSync(); else doSignIn(''); };
-  const doSignOut = async () => {
-    const ok=await confirmAsync('Sign out? Your latest data is saved to Google Drive first, then the copy kept on this device is removed.'); if(!ok) return;
-    try{ await cloudEnsureToken(); await cloudPushNow(); }
-    catch(e){ const f=await confirmAsync('Could not save to Google Drive ('+e.message+'). Sign out anyway and REMOVE the unsynced local data?'); if(!f) return; }
-    if(Cloud.token) google.accounts.oauth2.revoke(Cloud.token,()=>{});
-    Cloud.token=null; Cloud.fileId=null; Cloud.email=null;
-    [LS_COMPARISONS,LS_LASTREF,LS_BACKUPS,'vcc_local_ts','vcc_cloud_signed','vcc_cloud_bk_day'].forEach(k=>localStorage.removeItem(k));
-    setComparisons([]); setLastRef(0); setCurrent(null); setView('dashboard'); setSigned(false); setCEmail(''); setCState('locked'); setCMsg('Signed out');
-  };
-  useEffect(()=>{ if(cloudOn && localStorage.getItem('vcc_cloud_signed')) doSignIn(''); },[]);
-  useEffect(()=>{
-    if(!cloudOn||!signed) return; let t;
-    window.__cloudPush=()=>{ clearTimeout(t); t=setTimeout(async()=>{ try{ setCState('syncing'); setCMsg('Saving to Drive\u2026'); await cloudEnsureToken(); await cloudPushNow(); setCState('ok'); setCMsg('Saved to Drive '+stamp()); }catch(e){ setCState('error'); setCMsg('Not saved to Drive - press Sync now'); } },1200); };
-    return ()=>{ window.__cloudPush=null; clearTimeout(t); };
-  },[signed]);
-  const cloud={on:cloudOn,state:cState,msg:cMsg,email:cEmail,sync:doSync,signOut:doSignOut};
-
   const goDashboard = () => setView('dashboard');
 
   const handleNew = () => { setCurrent(blankState()); setView('editor'); };
@@ -1566,7 +2453,7 @@ function App(){
   const handleDuplicate = (refNo) => {
     const found = comparisons.find(c=>c.refNo===refNo);
     if(!found) return;
-    setCurrent({...found, refNo:null, isSaved:false, docs:[], project:{...found.project,status:'Pending'}});
+    setCurrent({...found, refNo:null, isSaved:false, docs:[], docKey:uid('doc'), project:{...found.project,comparisonDate:localDateStr(),status:'Pending'}});
     setView('editor');
   };
   const handleDelete = async (refNo) => {
@@ -1575,7 +2462,9 @@ function App(){
     const next = comparisons.filter(c=>c.refNo!==refNo);
     setComparisons(next); saveComparisons(next,'Delete '+formatRef(refNo));
   };
-  const handleStatus = (refNo,status) => { const list=comparisons.map(c=>c.refNo===refNo?{...c,project:{...c.project,status}}:c); setComparisons(list); saveComparisons(list,'Status change'); };
+  const handleSite = (refNo,site) => { const list=comparisons.map(c=>c.refNo===refNo?{...c,project:{...c.project,site}}:c); setComparisons(list); saveComparisons(list,'Site change'); };
+  const handleDate = (refNo,comparisonDate) => { const list=comparisons.map(c=>c.refNo===refNo?{...c,project:{...c.project,comparisonDate}}:c); setComparisons(list); saveComparisons(list,'Date change'); };
+  const handleStatus = (refNo,status) => { const list=comparisons.map(c=>c.refNo===refNo?stampDone({...c,project:{...c.project,status}}):c); setComparisons(list); saveComparisons(list,'Status change'); };
   const handleRestore = async (list,last,files,label) => {
     const ok = await confirmAsync('Restore '+label+'? This replaces the '+comparisons.length+' comparison(s) currently saved with '+list.length+'. A safety snapshot of the current data is kept first.');
     if(!ok) return;
@@ -1586,14 +2475,14 @@ function App(){
   const handleSaved = (comp) => {
     if(!comp.refNo){
       const nextNo = lastRef+1;
-      const record = {...comp, refNo:nextNo, isSaved:true};
+      const record = stampDone({...comp, refNo:nextNo, isSaved:true});
       const list = [...comparisons, record];
       setComparisons(list); saveComparisons(list);
       setLastRef(nextNo); saveLastRef(nextNo);
       setCurrent(record);
       return record;
     } else {
-      const record = {...comp, isSaved:true};
+      const record = stampDone({...comp, isSaved:true});
       const list = comparisons.map(c=>c.refNo===comp.refNo?record:c);
       setComparisons(list); saveComparisons(list);
       setCurrent(record);
@@ -1601,18 +2490,20 @@ function App(){
     }
   };
 
-  if(cloudOn && !signed) return <React.Fragment><BrandBar cloud={null}/><LoginScreen onSignIn={doSignIn} err={cErr} busy={cBusy}/></React.Fragment>;
+  if(view==='reports'){
+    return <React.Fragment><BrandBar/><Reports comparisons={comparisons} onBack={goDashboard}/></React.Fragment>;
+  }
   if(view==='editor' && current){
-    return <React.Fragment><BrandBar cloud={cloud}/><Editor initial={current} onBack={goDashboard} onSaved={handleSaved}/>{confirmDialog}</React.Fragment>;
+    return <React.Fragment><BrandBar/><Editor initial={current} onBack={goDashboard} onSaved={handleSaved}/></React.Fragment>;
   }
   return <React.Fragment>
-    <BrandBar cloud={cloud}/>
-    <Dashboard comparisons={comparisons} lastRef={lastRef} onNew={handleNew} onOpen={handleOpen} onDuplicate={handleDuplicate} onDelete={handleDelete} onStatus={handleStatus} onRestore={handleRestore} cloudOn={cloudOn}/>
+    <BrandBar/>
+    <Dashboard comparisons={comparisons} lastRef={lastRef} onSite={handleSite} onDate={handleDate} onReports={()=>setView('reports')} onNew={handleNew} onOpen={handleOpen} onDuplicate={handleDuplicate} onDelete={handleDelete} onStatus={handleStatus} onRestore={handleRestore}/>
     {confirmDialog}
   </React.Fragment>;
 }
 
-ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+initStore().then(()=>ReactDOM.createRoot(document.getElementById('root')).render(<App/>));
 </script>
 </body>
 </html>
