@@ -8,6 +8,9 @@
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
 :root{--bg:#0b1120;--card:#111827;--card2:#0f172a;--border:#1f2a3d;--border2:#334155;--text:#e2e8f0;--muted:#94a3b8;--dim:#64748b;--blue:#2563eb;--blue2:#3b82f6;--green:#10b981;--amber:#f59e0b;--rose:#f43f5e;--sky:#38bdf8;}
 *{margin:0;padding:0;box-sizing:border-box;}
@@ -153,7 +156,14 @@ th.sticky{background:#0b1424;z-index:6;}
 </style>
 </head>
 <body>
-<div class="app">
+<div id="gate" style="position:fixed;inset:0;z-index:9999;background:#0b1120;color:#e2e8f0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;text-align:center">
+  <h2>FOMS</h2>
+  <p>Sign in with an authorised Google account to continue.</p>
+  <button id="gbtn" style="padding:10px 20px;border:0;border-radius:7px;background:#2563eb;color:#fff;cursor:pointer">Sign in with Google</button>
+  <p id="gmsg" style="color:#fb7185"></p>
+</div>
+<div id="gbar" hidden style="position:fixed;right:14px;bottom:14px;z-index:60;display:flex;gap:10px;align-items:center;padding:6px 10px;border-radius:7px;border:1px solid #334155;background:#111827;color:#e2e8f0"><span id="gstat"></span><button id="gout" style="cursor:pointer">Sign out</button></div>
+<div class="app" hidden>
   <aside class="sidebar" id="sidebar"></aside>
   <div class="main">
     <header id="hdr"></header>
@@ -233,14 +243,15 @@ const idb={_p:null,
   async get(k){const d=await this.db();return new Promise((res,rej)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=rej;});},
   async set(k,v){const d=await this.db();return new Promise((res,rej)=>{const q=d.transaction('kv','readwrite').objectStore('kv').put(v,k);q.onsuccess=()=>res();q.onerror=rej;});}
 };
-let saveTimer=null;
-const save=()=>{clearTimeout(saveTimer);saveTimer=setTimeout(()=>idb.set('db',DB).catch(()=>toast('Storage error — use Backup from Reports','err')),150);};
 
 async function init(){
   let stored=null;
-  try{stored=await idb.get('db');}catch(e){}
+  stored=await cloudLoad(); // errors stop here, so cloud data is never overwritten
+  if(!stored){
+    if(!confirm('The online database is empty. Upload the data from THIS browser (demo data if it has none)?'))throw new Error('Upload cancelled. Open this on the computer that has your records.');
+    try{stored=await idb.get('db');}catch(e){}
+  }
   if(!stored){try{stored=JSON.parse(localStorage.getItem(LS_KEY));}catch(e){}}
-  if(stored){try{localStorage.removeItem(LS_KEY);}catch(e){}}
   DB=stored||seed();
   if(!DB.ppm.some(p=>p.source==='planner')&&typeof PLANNER_SEED!=='undefined'&&PLANNER_SEED.length){
     const byCode={};DB.locations.forEach(l=>byCode[l.code]=l.id);
@@ -1987,7 +1998,90 @@ function render(){
   document.getElementById('content').innerHTML=(PAGES[S.page]||PAGES.dashboard)();
   addConsumptionSearchAndScroll();
 }
-init();
+/* ============ Firebase: PASTE YOUR CONFIG HERE ============ */
+const firebaseConfig={
+  apiKey:'AIzaSyAS0zWD9VABG2B5d4QoBqghDHnfBHYSzxU',
+  authDomain:'dbr-reports.firebaseapp.com',
+  projectId:'dbr-reports',
+  appId:'1:99246353154:web:eb052bf1c11aadd497301b'
+};
+
+firebase.initializeApp(firebaseConfig);
+const fauth=firebase.auth(), fdb=firebase.firestore();
+const meta=fdb.collection('foms').doc('meta');
+const part=i=>fdb.collection('foms').doc('part'+i);
+let cloudVersion=0, dirty=false, saving=false, blocked=false, saveTimer=null;
+
+function splitText(t){
+  const out=[];let i=0;
+  while(i<t.length){
+    let end=Math.min(i+200000,t.length);
+    const c=t.charCodeAt(end-1);
+    if(end<t.length&&c>=0xD800&&c<=0xDBFF)end--;
+    out.push(t.slice(i,end));i=end;
+  }
+  return out;
+}
+function cloudLoad(){
+  return fdb.runTransaction(async tx=>{
+    const m=await tx.get(meta);
+    if(!m.exists)return null;
+    let text='';
+    for(let i=0;i<m.data().parts;i++)text+=(await tx.get(part(i))).data().text;
+    cloudVersion=m.data().version;
+    return JSON.parse(text);
+  });
+}
+function status(msg){document.getElementById('gstat').textContent=msg;}
+async function flush(){
+  if(saving||blocked||!dirty)return;
+  saving=true;dirty=false;status('Saving…');
+  try{
+    const parts=splitText(JSON.stringify(DB));
+    await fdb.runTransaction(async tx=>{
+      const m=await tx.get(meta);
+      if((m.exists?m.data().version:0)!==cloudVersion)throw new Error('CONFLICT');
+      parts.forEach((text,i)=>tx.set(part(i),{text}));
+      tx.set(meta,{version:cloudVersion+1,parts:parts.length,by:fauth.currentUser.email,at:new Date().toISOString()});
+    });
+    cloudVersion++;status('Saved');
+  }catch(e){
+    dirty=true;
+    if(e.message==='CONFLICT'){
+      blocked=true;status('NOT saved');
+      alert('Someone else (or another tab) changed the data. Your last change is NOT saved. Note it down, reload the page, then enter it again.');
+    }else{
+      status('NOT saved, retrying…');
+      clearTimeout(saveTimer);saveTimer=setTimeout(flush,10000);
+    }
+  }
+  saving=false;
+  if(dirty&&!blocked&&document.getElementById('gstat').textContent==='Saved')flush();
+}
+const save=()=>{dirty=true;status('Unsaved…');clearTimeout(saveTimer);saveTimer=setTimeout(flush,1500);};
+window.addEventListener('beforeunload',e=>{if(dirty||saving){e.preventDefault();e.returnValue='';}});
+
+const gmsg=t=>document.getElementById('gmsg').textContent=t;
+document.getElementById('gbtn').onclick=()=>fauth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>gmsg(e.message));
+document.getElementById('gout').onclick=async()=>{
+  if((dirty||saving)&&!confirm('Changes are not saved yet. Sign out anyway?'))return;
+  dirty=false;await fauth.signOut();location.reload();
+};
+let started=false;
+fauth.onAuthStateChanged(async user=>{
+  if(!user||started)return;
+  started=true;gmsg('Loading data…');
+  try{await init();}
+  catch(e){
+    started=false;
+    gmsg(e.code==='permission-denied'?user.email+' does not have access.':'Could not load data: '+e.message);
+    if(e.code==='permission-denied')fauth.signOut();
+    return;
+  }
+  document.getElementById('gate').style.display='none';
+  document.querySelector('.app').hidden=false;
+  document.getElementById('gbar').hidden=false;
+});
 </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v4513226cdae34746b4dedf0b4dfa099e1781791509496" integrity="sha512-ZE9pZaUXND66v380QUtch/5sE9tPFh2zg45pR2PB0CVkCtOREv2AJKkSidISWkysEuQ0EH8faUU5du78bx87UQ==" data-cf-beacon='{"version":"2024.11.0","token":"7f7b0fd8732c4326aae4b9d58d5c514a"}' crossorigin="anonymous"></script>
 </body>
